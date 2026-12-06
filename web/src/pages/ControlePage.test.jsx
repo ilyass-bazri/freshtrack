@@ -27,11 +27,11 @@ it('groups active batches by state and counts what is left to check', async () =
   expect(await screen.findByRole('heading', { name: /Expirés/ })).toBeTruthy()
   expect(screen.getByRole('heading', { name: /À utiliser vite/ })).toBeTruthy()
   expect(screen.getByRole('heading', { name: /Frais/ })).toBeTruthy()
-  expect(screen.getByText('0 lot(s) vérifié(s) sur 4, 2 à jeter.')).toBeTruthy()
+  expect(screen.getByText('0 lot vérifié sur 4, 2 à jeter')).toBeTruthy()
   expect(api).toHaveBeenCalledWith('/lots?filtre=actifs&per_page=100')
 
   await userEvent.click(screen.getByRole('button', { name: 'Mozzarella râpée : encore bon' }))
-  expect(screen.getByText('1 lot(s) vérifié(s) sur 4, 2 à jeter.')).toBeTruthy()
+  expect(screen.getByText('1 lot vérifié sur 4, 2 à jeter')).toBeTruthy()
   expect(screen.getByText('Vérifié')).toBeTruthy()
 })
 
@@ -42,6 +42,6 @@ it('throws away all expired batches after confirmation, then reloads', async () 
   await userEvent.click(screen.getByRole('button', { name: 'Jeter et déclarer' }))
 
   expect(api).toHaveBeenCalledWith('/lots/jeter-expires', { method: 'POST' })
-  expect(await screen.findByText('2 lot(s) expiré(s) jeté(s), pertes déclarées')).toBeTruthy()
+  expect(await screen.findByText('2 lots expirés jetés, pertes déclarées')).toBeTruthy()
   expect(api.mock.calls.filter(([path]) => path.startsWith('/lots?')).length).toBe(2) // list reloaded
 })

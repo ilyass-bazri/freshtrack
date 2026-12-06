@@ -5,7 +5,7 @@ import Icon from '../components/Icon'
 import { useToast } from '../components/Toast'
 import { useConsommer } from '../hooks/useConsommer'
 import { Button, EmptyState, ErrorState, LoadingRows, PageHeader } from '../components/ui'
-import { formatDateTime, formatEcheance, formatQuantite } from '../lib/format'
+import { formatDateTime, formatEcheance, formatQuantite, pluriel } from '../lib/format'
 
 const ETATS = [
   { key: 'expire', label: 'expirés', barre: 'bg-expire', texte: 'text-expire' },
@@ -71,6 +71,11 @@ function Etiquette({ lot, onConsomme }) {
   )
 }
 
+/** Keycap for the N shortcut, the small signature of "log a batch from anywhere". */
+function Touche({ children }) {
+  return <kbd aria-hidden="true" className="rounded border border-white/40 px-1.5 font-sans text-[12px] leading-5 font-medium">{children}</kbd>
+}
+
 export default function DashboardPage() {
   const toast = useToast()
   const [data, setData] = useState(null)
@@ -105,7 +110,7 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader title="Tableau de bord" action={<Link to="/lots?nouveau=1" aria-keyshortcuts="n" title="Raccourci clavier : N"
-        className="inline-flex min-h-11 items-center rounded-md bg-froid px-4 font-semibold text-white hover:bg-froid-fonce">Nouveau lot</Link>}>
+        className="inline-flex min-h-11 items-center gap-2 rounded-md bg-froid px-4 font-semibold text-white hover:bg-froid-fonce">Nouveau lot<Touche>N</Touche></Link>}>
         <span className="block first-letter:uppercase">{aujourdhui}</span>
       </PageHeader>
 
@@ -114,7 +119,7 @@ export default function DashboardPage() {
           {data.compteurs.expire > 0 && (
             <p role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-[10px] border border-expire/30 bg-expire-fond px-4 py-3 font-medium text-expire">
               <Icon name="alerte" />
-              <span className="flex-1">{data.compteurs.expire} lot(s) expiré(s) encore en cuisine.</span>
+              <span className="flex-1">{pluriel(data.compteurs.expire, 'lot expiré', 'lots expirés')} encore en cuisine</span>
               <Link to="/controle" className="inline-flex min-h-11 items-center rounded-md bg-expire px-4 font-semibold text-white hover:brightness-95">
                 Faire le contrôle
               </Link>

@@ -7,7 +7,7 @@ import { useToast } from '../components/Toast'
 import { Button, EmptyState, ErrorState, EtatBadge, LoadingRows, PageHeader } from '../components/ui'
 import { useConsommer } from '../hooks/useConsommer'
 import { useList } from '../hooks/useList'
-import { formatDateTime, formatEcheance, formatQuantite } from '../lib/format'
+import { formatDateTime, formatEcheance, formatQuantite, pluriel } from '../lib/format'
 
 const GROUPES = [
   { etat: 'expire', titre: 'Expirés', aide: 'Plus utilisables : à jeter.' },
@@ -85,7 +85,7 @@ export default function ControlePage() {
     setJetEnCours(true)
     try {
       const { jetes } = await api('/lots/jeter-expires', { method: 'POST' })
-      toast(`${jetes} lot(s) expiré(s) jeté(s), pertes déclarées`)
+      toast(jetes === 0 ? 'Aucun lot expiré à jeter' : `${pluriel(jetes, 'lot expiré jeté', 'lots expirés jetés')}, pertes déclarées`)
       reload()
     } catch (e) {
       toast(e.message, 'erreur')
@@ -112,7 +112,7 @@ export default function ControlePage() {
             <p className="font-semibold" aria-live="polite">
               {restants === 0 && expires.length === 0
                 ? 'Contrôle terminé : tout ce qui reste en cuisine est bon.'
-                : `${faits} lot(s) vérifié(s) sur ${lots.length}${expires.length ? `, ${expires.length} à jeter` : ''}.`}
+                : `${pluriel(faits, 'lot vérifié', 'lots vérifiés')} sur ${lots.length}${expires.length ? `, ${expires.length} à jeter` : ''}`}
             </p>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-inox" aria-hidden="true">
               <div className="h-full rounded-full bg-froid transition-[width] duration-300 motion-reduce:transition-none"

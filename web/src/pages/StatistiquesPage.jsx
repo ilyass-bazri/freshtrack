@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import Icon from '../components/Icon'
 import { Button, EmptyState, ErrorState, LoadingRows, PageHeader } from '../components/ui'
-import { MOTIF_LABELS, formatQuantite } from '../lib/format'
+import { MOTIF_LABELS, formatQuantite, pluriel } from '../lib/format'
 
 const PERIODES = [7, 30, 90]
 const SEUIL = 20 // same threshold as StatistiqueController::SEUIL_GASPILLAGE
@@ -24,7 +24,7 @@ function Resume({ indicateurs: i, precedente: p, jours }) {
       </p>
       {p.lots_termines > 0 && (
         <p className="mt-1 text-acier">
-          {ecart === 0 ? 'Stable' : `${ecart < 0 ? 'En baisse' : 'En hausse'} de ${pourcent.format(Math.abs(ecart))} point(s)`} par rapport
+          {ecart === 0 ? 'Stable' : `${ecart < 0 ? 'En baisse' : 'En hausse'} de ${pluriel(Math.abs(ecart), 'point')}`} par rapport
           aux {jours} jours précédents ({pourcent.format(p.taux_lots_jetes)} %).
         </p>
       )}
@@ -45,8 +45,8 @@ function PertesParJour({ jours }) {
     <section aria-labelledby="jour-titre" className="mb-10">
       <h2 id="jour-titre" className="text-[24px] font-bold">Pertes déclarées par jour</h2>
       <p className="mb-4 text-acier" aria-live="polite">
-        {actif ? <>Le {jourLong.format(versDate(actif.date))} : <strong className="text-encre">{actif.nombre}</strong> perte(s).</>
-          : <>Jour le plus chargé : {jourLong.format(versDate(pointe.date))}, <strong className="text-encre">{pointe.nombre}</strong> perte(s).</>}
+        {actif ? <>Le {jourLong.format(versDate(actif.date))} : <strong className="text-encre">{pluriel(actif.nombre, 'perte')}</strong></>
+          : <>Jour le plus chargé : {jourLong.format(versDate(pointe.date))}, <strong className="text-encre">{pluriel(pointe.nombre, 'perte')}</strong></>}
       </p>
       <div className="rounded-[10px] border border-trait bg-plan p-4">
         <div className="flex h-48 gap-2">
@@ -62,7 +62,7 @@ function PertesParJour({ jours }) {
                 <li key={j.date} className="relative flex h-full min-w-0 flex-1 flex-col justify-end">
                   <button type="button" className="group flex h-full w-full items-end justify-center focus:outline-none"
                     onMouseEnter={() => setActif(j)} onFocus={() => setActif(j)} onBlur={() => setActif(null)}
-                    aria-label={`${jourLong.format(versDate(j.date))} : ${j.nombre} perte(s)`}>
+                    aria-label={`${jourLong.format(versDate(j.date))} : ${pluriel(j.nombre, 'perte')}`}>
                     <span className={`block w-full max-w-6 rounded-t-[4px] transition-colors duration-150 ${
                       actif?.date === j.date ? 'bg-froid-fonce' : 'bg-froid group-focus-visible:bg-froid-fonce'}`}
                       style={{ height: `${(j.nombre / max) * 100}%` }} />

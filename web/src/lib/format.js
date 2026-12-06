@@ -1,7 +1,7 @@
 const date = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
-const UNITES = { kg: 'kg', litre: 'L', piece: 'pièce(s)', bac: 'bac(s)' }
+const UNITES = { kg: 'kg', litre: 'L', piece: 'pièce', bac: 'bac' }
 
 export const UNITE_LABELS = { kg: 'Kilogramme (kg)', litre: 'Litre (L)', piece: 'Pièce', bac: 'Bac' }
 export const MOTIF_LABELS = { expire: 'Date dépassée', contamine: 'Contaminé', erreur: 'Erreur de manipulation', autre: 'Autre' }
@@ -10,7 +10,9 @@ export const STATUT_LABELS = { actif: 'Actif', consomme: 'Consommé', jete: 'Jet
 
 /** "6 déc. à 11:49" */
 export const formatDateTime = (iso) => `${date.format(new Date(iso))} à ${heure.format(new Date(iso))}`
-export const formatQuantite = (n, unite) => `${number.format(n)} ${UNITES[unite] ?? unite}`
+// French plural: under 2 stays singular ("1,5 bac", "0 lot", "2 lots").
+export const pluriel = (n, mot, motPluriel = `${mot}s`) => `${number.format(n)} ${Math.abs(n) >= 2 ? motPluriel : mot}`
+export const formatQuantite = (n, unite) => (unite === 'piece' || unite === 'bac' ? pluriel(n, UNITES[unite]) : `${number.format(n)} ${UNITES[unite] ?? unite}`)
 
 export function formatDuree(heures) {
   return heures % 24 === 0 && heures >= 48 ? `${heures / 24} jours` : `${heures} h`
