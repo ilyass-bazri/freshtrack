@@ -85,7 +85,7 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Four weeks of finished batches for the statistics page: one batch every other day per product,
+     * Eight weeks of finished batches for the statistics page: one batch every other day per product,
      * mostly used up, some partly lost, some thrown away. Deterministic, so the figures are stable.
      * Every 4th product (i % 4 === 1) is over-prepared and wasted more often.
      */
@@ -93,7 +93,7 @@ class DatabaseSeeder extends Seeder
     {
         $motifs = ['erreur', 'contamine', 'autre'];
 
-        for ($jour = 28; $jour >= 4; $jour -= 2) {
+        for ($jour = 56; $jour >= 4; $jour -= 2) {
             $prepare = now()->subDays($jour)->setTime(9 + $i % 3, 0);
             $quantite = 3 + $i % 3 + ($i % 4 === 1 ? 2 : 0);
             $issue = ($i + $jour / 2) % ($i % 4 === 1 ? 3 : 8); // 0: thrown, 1: partly lost, else used up
