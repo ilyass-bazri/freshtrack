@@ -1,0 +1,15 @@
+# Class spreadsheet / subject list: never in this repo (privacy)
+Sujets*
+*.xlsx
+*.csv
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
