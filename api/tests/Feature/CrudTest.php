@@ -76,6 +76,17 @@ class CrudTest extends TestCase
         $this->getJson('/api/lots/9999')->assertNotFound();
     }
 
+    public function test_products_show_how_many_batches_are_in_the_kitchen(): void
+    {
+        $produit = Produit::factory()->create();
+        Lot::factory()->count(2)->create(['produit_id' => $produit->id]);
+        Lot::factory()->create(['produit_id' => $produit->id, 'statut' => 'consomme']);
+
+        $this->actingAs($this->employe)->getJson('/api/produits')
+            ->assertJsonPath('data.0.lots_count', 3)
+            ->assertJsonPath('data.0.lots_actifs', 2);
+    }
+
     public function test_employee_cannot_manage_the_catalogue_or_delete(): void
     {
         $categorie = Categorie::factory()->create();

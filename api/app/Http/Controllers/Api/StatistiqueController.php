@@ -30,6 +30,9 @@ class StatistiqueController extends Controller
 
         $termines = $lots->whereIn('statut', ['consomme', 'jete']);
         $jetes = $lots->where('statut', 'jete')->count();
+        // Same length of time just before, to say whether waste goes up or down.
+        $precedents = Lot::whereIn('statut', ['consomme', 'jete'])
+            ->where('prepare_le', '>=', $debut->copy()->subDays($jours))->where('prepare_le', '<', $debut)->get(['statut']);
 
         return response()->json([
             'periode' => ['jours' => $jours, 'debut' => $debut->toDateString()],
@@ -37,8 +40,12 @@ class StatistiqueController extends Controller
                 'lots_prepares' => $lots->count(),
                 'lots_termines' => $termines->count(),
                 'lots_jetes' => $jetes,
-                'taux_lots_jetes' => $termines->count() ? round($jetes / $termines->count() * 100, 1) : 0,
+                'taux_lots_jetes' => $this->taux($jetes, $termines->count()),
                 'pertes_declarees' => $pertes->count(),
+            ],
+            'periode_precedente' => [
+                'lots_termines' => $precedents->count(),
+                'taux_lots_jetes' => $this->taux($precedents->where('statut', 'jete')->count(), $precedents->count()),
             ],
             'pertes_par_jour' => $this->parJour($pertes, $debut, $jours),
             'pertes_par_motif' => collect(['expire', 'contamine', 'erreur', 'autre'])
@@ -62,6 +69,11 @@ class StatistiqueController extends Controller
                 ];
             })->sortByDesc('taux_perte')->values(),
         ]);
+    }
+
+    private function taux(int $jetes, int $termines): float|int
+    {
+        return $termines ? round($jetes / $termines * 100, 1) : 0;
     }
 
     /** One entry per calendar day of the period, zero when nothing was lost that day. */

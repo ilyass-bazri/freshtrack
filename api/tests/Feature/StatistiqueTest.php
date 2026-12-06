@@ -39,6 +39,7 @@ class StatistiqueTest extends TestCase
             ->assertJsonPath('indicateurs', [
                 'lots_prepares' => 2, 'lots_termines' => 2, 'lots_jetes' => 1, 'taux_lots_jetes' => 50, 'pertes_declarees' => 2,
             ])
+            ->assertJsonPath('periode_precedente', ['lots_termines' => 1, 'taux_lots_jetes' => 0]) // the 40-day-old batch
             ->assertJsonCount(31, 'pertes_par_jour')                                    // every day of the period, zero-filled
             ->assertJsonPath('pertes_par_motif.0.nombre', 1)
             ->assertJsonPath('produits', [[

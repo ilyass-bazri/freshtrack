@@ -17,6 +17,7 @@ class ProduitResource extends JsonResource
             'unite' => $this->unite,
             'duree_conservation_heures' => $this->duree_conservation_heures,
             'lots_count' => $this->whenCounted('lots'),
+            'lots_actifs' => $this->whenCounted('lots_actifs'),
         ];
     }
 }

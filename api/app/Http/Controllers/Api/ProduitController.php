@@ -16,7 +16,7 @@ class ProduitController extends Controller
     {
         Gate::authorize('viewAny', Produit::class);
 
-        return ProduitResource::collection(Produit::with('categorie')->withCount('lots')->orderBy('nom')->get());
+        return ProduitResource::collection(Produit::with('categorie')->withCount(['lots', 'lots as lots_actifs_count' => fn ($q) => $q->where('statut', 'actif')])->orderBy('nom')->get());
     }
 
     public function store(ProduitRequest $request): ProduitResource
