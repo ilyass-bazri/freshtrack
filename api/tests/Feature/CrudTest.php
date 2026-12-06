@@ -63,6 +63,19 @@ class CrudTest extends TestCase
             ->assertJsonPath('data.0.quantite_restante', 3.5);
     }
 
+    public function test_one_batch_can_be_read_for_its_label(): void
+    {
+        $lot = Lot::factory()->create(['quantite' => 5, 'prepare_le' => now()->subHour()]);
+        Perte::factory()->create(['lot_id' => $lot->id, 'quantite' => 1]);
+
+        $this->actingAs($this->employe)->getJson("/api/lots/{$lot->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $lot->id)
+            ->assertJsonPath('data.quantite_restante', 4)
+            ->assertJsonPath('data.expire_le', $lot->expire_le->toJSON());
+        $this->getJson('/api/lots/9999')->assertNotFound();
+    }
+
     public function test_employee_cannot_manage_the_catalogue_or_delete(): void
     {
         $categorie = Categorie::factory()->create();

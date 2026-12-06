@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { useToast } from '../components/Toast'
+import Icon from '../components/Icon'
 import { Button, EtatBadge } from '../components/ui'
 import { useAuth } from '../features/auth/AuthContext'
 import CrudPage from '../features/crud/CrudPage'
@@ -50,7 +51,17 @@ export default function LotsPage() {
       filters={FILTRES}
       initialFilter={FILTRES.some((f) => f.key === params.get('etat')) ? params.get('etat') : 'actifs'}
       autoOpen={params.has('nouveau')}
-      rowActions={(lot, reload) => <BoutonConsomme lot={lot} onDone={reload} />}
+      rowActions={(lot, reload) => (
+        <>
+          <BoutonConsomme lot={lot} onDone={reload} />
+          {lot.statut === 'actif' && (
+            <Link to={`/lots/${lot.id}/etiquette`} aria-label={`Imprimer l’étiquette ${lot.produit}`} title="Imprimer l’étiquette"
+              className="grid size-11 place-items-center rounded-md text-acier hover:bg-inox hover:text-encre">
+              <Icon name="imprimer" className="size-[18px]" />
+            </Link>
+          )}
+        </>
+      )}
       columns={[
         { key: 'produit', label: 'Produit', className: 'min-w-[16ch] font-semibold', wrap: true },
         {

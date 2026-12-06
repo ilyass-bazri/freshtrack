@@ -3,6 +3,7 @@ import AppLayout from './components/AppLayout'
 import RequireAuth from './components/RequireAuth'
 import CategoriesPage from './pages/CategoriesPage'
 import DashboardPage from './pages/DashboardPage'
+import EtiquettePage from './pages/EtiquettePage'
 import LoginPage from './pages/LoginPage'
 import LotsPage from './pages/LotsPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -14,6 +15,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/connexion" element={<LoginPage />} />
+      <Route path="/lots/:id/etiquette" element={<RequireAuth><EtiquettePage /></RequireAuth>} />
       <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
         <Route index element={<DashboardPage />} />
         <Route path="lots" element={<LotsPage />} />

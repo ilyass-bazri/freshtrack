@@ -31,6 +31,14 @@ class LotController extends Controller
         return new LotResource($lot->load(['produit', 'user']));
     }
 
+    /** One batch, used by the printable prep label. */
+    public function show(Lot $lot): LotResource
+    {
+        Gate::authorize('view', $lot);
+
+        return new LotResource($lot->load(['produit', 'user'])->loadSum('pertes', 'quantite'));
+    }
+
     public function update(LotRequest $request, Lot $lot): LotResource
     {
         Gate::authorize('update', $lot);
