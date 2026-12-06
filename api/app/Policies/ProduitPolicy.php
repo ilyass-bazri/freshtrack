@@ -2,6 +2,4 @@
 
 namespace App\Policies;
 
-class ProduitPolicy extends ManagerWritesPolicy
-{
-}
+class ProduitPolicy extends ManagerWritesPolicy {}

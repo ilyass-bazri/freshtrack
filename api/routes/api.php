@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CategorieController;
+use App\Http\Controllers\Api\LotController;
+use App\Http\Controllers\Api\PerteController;
+use App\Http\Controllers\Api\ProduitController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
@@ -8,4 +12,10 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::apiResource('categories', CategorieController::class)->parameters(['categories' => 'categorie'])->except('show');
+    Route::apiResource('produits', ProduitController::class)->except('show');
+    Route::apiResource('lots', LotController::class)->except('show');
+    Route::patch('/lots/{lot}/statut', [LotController::class, 'changerStatut']);
+    Route::apiResource('pertes', PerteController::class)->except('show');
 });

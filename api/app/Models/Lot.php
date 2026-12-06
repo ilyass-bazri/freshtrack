@@ -18,6 +18,9 @@ class Lot extends Model
     // expire_le is not fillable: it is always computed from the product's shelf life.
     protected $fillable = ['produit_id', 'user_id', 'quantite', 'prepare_le', 'statut'];
 
+    // Mirrors the column default so a freshly created batch is serialized as "actif".
+    protected $attributes = ['statut' => 'actif'];
+
     protected function casts(): array
     {
         return [
@@ -35,6 +38,26 @@ class Lot extends Model
                 $lot->expire_le = $lot->prepare_le->copy()->addHours($heures);
             }
         });
+    }
+
+    /** Quantity left after the recorded losses (uses withSum when it was loaded). */
+    public function quantiteRestante(): float
+    {
+        $pertes = $this->pertes_sum_quantite ?? $this->pertes()->sum('quantite');
+
+        return round((float) $this->quantite - (float) $pertes, 2);
+    }
+
+    /** A batch with nothing left is thrown away ("jete"); it becomes active again if a loss is corrected. */
+    public function synchroniserStatut(): void
+    {
+        $reste = $this->quantiteRestante();
+
+        if ($reste <= 0 && $this->statut === 'actif') {
+            $this->update(['statut' => 'jete']);
+        } elseif ($reste > 0 && $this->statut === 'jete') {
+            $this->update(['statut' => 'actif']);
+        }
     }
 
     /** frais | bientot | expire for active batches, null once used or thrown away. */

@@ -72,8 +72,7 @@ class DatabaseSeeder extends Seeder
                     Perte::create([
                         'lot_id' => $expire->id, 'user_id' => $manager->id,
                         'quantite' => 2.5, 'motif' => 'expire', 'note' => 'Date dépassée au contrôle du matin',
-                    ]);
-                    $expire->update(['statut' => 'jete']);
+                    ]); // the full loss switches the batch to "jete"
                 }
                 $i++;
             }
