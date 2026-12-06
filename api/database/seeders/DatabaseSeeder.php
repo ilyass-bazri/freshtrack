@@ -62,6 +62,8 @@ class DatabaseSeeder extends Seeder
                     'prepare_le' => now()->subMinutes((int) ($heuresEcoulees * 60)), 'statut' => $statut,
                 ]);
 
+                $this->historique($produit, $i, $manager, $employe);
+
                 $lot(2, 4 + $i % 3);                        // frais
                 $lot($heures - 3, 2 + $i % 2);              // bientot: expires in ~3h
                 $lot($heures + 30, 3, 'consomme');          // older batch, used up
@@ -79,6 +81,46 @@ class DatabaseSeeder extends Seeder
         }
 
         // A few partial losses on fresh batches (remaining quantity stays > 0).
+        $this->pertesPartielles($employe);
+    }
+
+    /**
+     * Four weeks of finished batches for the statistics page: one batch every other day per product,
+     * mostly used up, some partly lost, some thrown away. Deterministic, so the figures are stable.
+     * Every 4th product (i % 4 === 1) is over-prepared and wasted more often.
+     */
+    private function historique($produit, int $i, User $manager, User $employe): void
+    {
+        $motifs = ['erreur', 'contamine', 'autre'];
+
+        for ($jour = 28; $jour >= 4; $jour -= 2) {
+            $prepare = now()->subDays($jour)->setTime(9 + $i % 3, 0);
+            $quantite = 3 + $i % 3 + ($i % 4 === 1 ? 2 : 0);
+            $issue = ($i + $jour / 2) % ($i % 4 === 1 ? 3 : 6); // 0: thrown, 1: partly lost, else used up
+            $auteur = $jour % 4 ? $employe : $manager;
+
+            $lot = Lot::create([
+                'produit_id' => $produit->id, 'user_id' => $auteur->id, 'quantite' => $quantite,
+                'prepare_le' => $prepare, 'statut' => $issue === 0 ? 'actif' : 'consomme',
+            ]);
+            $lot->forceFill(['created_at' => $prepare, 'updated_at' => $prepare])->saveQuietly();
+
+            if ($issue > 1) {
+                continue;
+            }
+            $perte = Perte::create([ // a full loss switches the active batch to "jete"
+                'lot_id' => $lot->id, 'user_id' => $auteur->id,
+                'quantite' => $issue === 0 ? $quantite : 1,
+                'motif' => $issue === 0 ? 'expire' : $motifs[($i + $jour) % 3],
+                'note' => $issue === 0 ? 'Date dépassée' : null,
+            ]);
+            $declare = $issue === 0 ? $lot->expire_le : $prepare->copy()->addHours(5);
+            $perte->forceFill(['created_at' => $declare, 'updated_at' => $declare])->saveQuietly();
+        }
+    }
+
+    private function pertesPartielles(User $employe): void
+    {
         Lot::where('statut', 'actif')->orderBy('id')->take(3)->get()->each(fn (Lot $l) => Perte::create([
             'lot_id' => $l->id, 'user_id' => $employe->id, 'quantite' => 0.5,
             'motif' => 'erreur', 'note' => 'Tombé pendant le service',
