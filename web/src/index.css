@@ -1,1 +1,45 @@
 @import "tailwindcss";
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
+
+/* Tokens: see output/DESIGN.md */
+@theme {
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+
+  --color-inox: #e9edf0;
+  --color-plan: #ffffff;
+  --color-encre: #17252e;
+  --color-acier: #5b6b76;
+  --color-trait: #c9d2d8;
+  --color-froid: #1d5c88;
+  --color-froid-fonce: #164a6e;
+  --color-frais: #2e7a4c;
+  --color-frais-fond: #e3f2e8;
+  --color-bientot: #9a6700;
+  --color-bientot-fond: #fcf0cf;
+  --color-expire: #b42f1c;
+  --color-expire-fond: #fbe3de;
+}
+
+@layer base {
+  html { background: var(--color-inox); color: var(--color-encre); font-size: 15px; }
+  body { font-family: var(--font-sans); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); line-height: 1.1; }
+  :focus-visible { outline: 3px solid var(--color-froid); outline-offset: 2px; }
+  button, [role="button"], select, a { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+/* Side panel: the one motion moment, when the user opens it. */
+dialog.panel[open] { animation: panel-in 220ms ease-out; }
+dialog.panel::backdrop { background: rgb(23 37 46 / 0.35); }
+dialog.confirm::backdrop { background: rgb(23 37 46 / 0.35); }
+@keyframes panel-in { from { transform: translateX(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog.panel[open] { animation: none; } }
+
+/* Prep label: notched right end, like the tape labels stuck on containers. */
+.etiquette { clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%); }

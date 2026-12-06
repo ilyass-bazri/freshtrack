@@ -1,0 +1,169 @@
+import { useState } from 'react'
+import { api } from '../../api/client'
+import ConfirmDialog from '../../components/ConfirmDialog'
+import SidePanel from '../../components/SidePanel'
+import { useToast } from '../../components/Toast'
+import { Button, EmptyState, ErrorState, Field, IconButton, LoadingRows, PageHeader } from '../../components/ui'
+import { useList } from '../../hooks/useList'
+
+/** Select whose options come either from the config or from another endpoint. */
+function SelectField({ field, ...props }) {
+  const source = useList(field.optionsFrom?.endpoint ?? null)
+  const options = field.options
+    ?? source.data.filter(field.optionsFrom.filter ?? (() => true)).map(field.optionsFrom.toOption)
+  return (
+    <Field as="select" {...props}>
+      <option value="">{source.loading && field.optionsFrom ? 'Chargement…' : 'Choisir…'}</option>
+      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </Field>
+  )
+}
+
+/** Form values for a row being edited, or defaults (query-string prefill, then field default) for a new one. */
+function valeursInitiales(fields, row, initialValues) {
+  return Object.fromEntries(fields.map((f) => [f.name,
+    row ? (f.fromRow ? f.fromRow(row) : row[f.name] ?? '') : initialValues[f.name] ?? f.defaultValue?.() ?? '',
+  ]))
+}
+
+/**
+ * Generic list + add/edit panel + delete confirmation for one API resource (TP12 "CrudResource", generalised).
+ * Pages describe their columns, fields, labels and permissions; this component does the HTTP work.
+ */
+export default function CrudPage({
+  title, intro, endpoint, columns, fields, labels, can, rowActions, filters, initialFilter, autoOpen, initialValues = {},
+}) {
+  const { data, loading, error, reload } = useList(endpoint)
+  const toast = useToast()
+  // A link like /lots?nouveau=1 (autoOpen) opens the add panel on arrival.
+  const [panel, setPanel] = useState(autoOpen ? {} : null) // null | { row?: object }
+  const [values, setValues] = useState(() => (autoOpen ? valeursInitiales(fields, null, initialValues) : {}))
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [toDelete, setToDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [filtre, setFiltre] = useState(initialFilter ?? filters?.[0]?.key)
+
+  const editing = !!panel?.row
+  const visibleFields = fields.filter((f) => !(editing && f.createOnly))
+
+  function ouvrir(row) {
+    setErrors({})
+    setFormError(null)
+    setValues(valeursInitiales(fields, row, initialValues))
+    setPanel({ row })
+  }
+
+  async function enregistrer(e) {
+    e.preventDefault()
+    setSaving(true)
+    setErrors({})
+    setFormError(null)
+    const body = Object.fromEntries(visibleFields.map((f) => [f.name, f.toApi ? f.toApi(values[f.name]) : values[f.name]]))
+    try {
+      await api(editing ? `${endpoint}/${panel.row.id}` : endpoint, { method: editing ? 'PUT' : 'POST', body })
+      toast(editing ? labels.modifie : labels.ajoute)
+      setPanel(null)
+      reload()
+    } catch (err) {
+      setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0]])))
+      setFormError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function supprimer() {
+    setDeleting(true)
+    try {
+      await api(`${endpoint}/${toDelete.id}`, { method: 'DELETE' })
+      toast(labels.supprime)
+      reload()
+    } catch (err) {
+      toast(err.message, 'erreur')
+    } finally {
+      setDeleting(false)
+      setToDelete(null)
+    }
+  }
+
+  const filtreActif = filters?.find((f) => f.key === filtre)
+  const lignes = filtreActif ? data.filter(filtreActif.test) : data
+  const avecActions = can.edit || can.delete || rowActions
+
+  return (
+    <>
+      <PageHeader title={title} action={can.create && <Button icon="plus" onClick={() => ouvrir()}>{labels.nouveau}</Button>}>
+        {intro}
+      </PageHeader>
+
+      {filters && !loading && !error && (
+        <div role="group" aria-label="Filtrer" className="mb-4 flex flex-wrap gap-2">
+          {filters.map((f) => (
+            <button key={f.key} type="button" aria-pressed={filtre === f.key} onClick={() => setFiltre(f.key)}
+              className={`min-h-11 rounded-full border px-4 font-medium transition-colors duration-150 ${
+                filtre === f.key ? 'border-froid bg-froid text-white' : 'border-trait bg-plan hover:border-acier'}`}>
+              {f.label} <span className="ml-1 opacity-75">{data.filter(f.test).length}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {loading ? <LoadingRows /> : error ? <ErrorState message={error} onRetry={reload} /> : lignes.length === 0 ? (
+        <EmptyState title={labels.vide}>{can.create && labels.videAide}</EmptyState>
+      ) : (
+        <div className="overflow-x-auto rounded-[10px] border border-trait bg-plan">
+          <table className="w-full min-w-[640px] text-left">
+            <thead className="border-b border-trait text-[13px] text-acier">
+              <tr>
+                {columns.map((c) => <th key={c.key} scope="col" className="px-4 py-3 font-semibold">{c.label}</th>)}
+                {avecActions && <th scope="col" className="px-4 py-3 text-right font-semibold">Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {lignes.map((row) => (
+                <tr key={row.id} className="border-b border-trait/70 last:border-0 hover:bg-inox/50">
+                  {columns.map((c) => <td key={c.key} className={`px-4 py-2 ${c.wrap ? '' : 'whitespace-nowrap'} ${c.className ?? ''}`}>{c.render ? c.render(row) : row[c.key]}</td>)}
+                  {avecActions && (
+                    <td className="px-2 py-1">
+                      <div className="flex items-center justify-end gap-1">
+                        {rowActions?.(row, reload)}
+                        {can.edit && <IconButton icon="modifier" label={`Modifier ${row[columns[0].key]}`} onClick={() => ouvrir(row)} />}
+                        {can.delete && <IconButton icon="supprimer" label={`Supprimer ${row[columns[0].key]}`} tone="text-acier hover:text-expire" onClick={() => setToDelete(row)} />}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <SidePanel open={!!panel} title={editing ? labels.modifier : labels.nouveau} onClose={() => setPanel(null)}>
+        <form onSubmit={enregistrer} className="flex flex-col gap-4">
+          {formError && <ErrorState message={formError} />}
+          {visibleFields.map((f) => {
+            const props = {
+              label: f.label, name: f.name, hint: f.hint, error: errors[f.name], required: f.required !== false,
+              value: values[f.name] ?? '', onChange: (e) => setValues((v) => ({ ...v, [f.name]: e.target.value })),
+            }
+            if (f.type === 'select') return <SelectField key={f.name} field={f} {...props} />
+            if (f.type === 'textarea') return <Field key={f.name} as="textarea" rows={3} {...props} />
+            return <Field key={f.name} type={f.type ?? 'text'} step={f.step} min={f.min} max={f.max} {...props} />
+          })}
+          <div className="mt-2 flex gap-2">
+            <Button type="submit" loading={saving}>{editing ? 'Enregistrer' : labels.ajouter}</Button>
+            <Button type="button" variant="secondaire" onClick={() => setPanel(null)}>Annuler</Button>
+          </div>
+        </form>
+      </SidePanel>
+
+      <ConfirmDialog open={!!toDelete} title={labels.supprimer} confirmLabel="Supprimer" loading={deleting}
+        onConfirm={supprimer} onCancel={() => setToDelete(null)}>
+        {toDelete && <>« {toDelete[columns[0].key]} » sera retiré de la liste. Cette action est définitive.</>}
+      </ConfirmDialog>
+    </>
+  )
+}
