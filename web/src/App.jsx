@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import AppLayout from './components/AppLayout'
 import RequireAuth from './components/RequireAuth'
 import CategoriesPage from './pages/CategoriesPage'
+import ControlePage from './pages/ControlePage'
 import DashboardPage from './pages/DashboardPage'
 import EtiquettePage from './pages/EtiquettePage'
 import LoginPage from './pages/LoginPage'
@@ -18,6 +19,7 @@ export default function App() {
       <Route path="/lots/:id/etiquette" element={<RequireAuth><EtiquettePage /></RequireAuth>} />
       <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
         <Route index element={<DashboardPage />} />
+        <Route path="controle" element={<ControlePage />} />
         <Route path="lots" element={<LotsPage />} />
         <Route path="pertes" element={<PertesPage />} />
         <Route path="produits" element={<ProduitsPage />} />

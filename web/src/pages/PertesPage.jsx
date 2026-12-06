@@ -14,6 +14,8 @@ export default function PertesPage() {
       intro="Ce qui a été jeté, et pourquoi. Quand tout un lot est perdu, il passe automatiquement en « Jeté »."
       endpoint="/pertes"
       can={{ create: true, edit: isManager, delete: isManager }}
+      paginated
+      searchLabel="Rechercher un produit"
       autoOpen={!!lot}
       initialValues={lot ? { lot_id: lot } : {}}
       columns={[
@@ -28,8 +30,7 @@ export default function PertesPage() {
         {
           name: 'lot_id', label: 'Lot concerné', type: 'select', createOnly: true,
           optionsFrom: {
-            endpoint: '/lots',
-            filter: (l) => l.statut === 'actif',
+            endpoint: '/lots?filtre=actifs&per_page=100', // shortcut: first 100 active batches, far above one kitchen's stock
             toOption: (l) => ({ value: l.id, label: `${l.produit}, reste ${formatQuantite(l.quantite_restante, l.unite)}, ${formatEcheance(l.expire_le)}` }),
           },
           hint: 'Seuls les lots encore en cuisine sont proposés.',

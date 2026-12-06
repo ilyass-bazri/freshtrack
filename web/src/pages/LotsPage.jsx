@@ -9,12 +9,12 @@ import CrudPage from '../features/crud/CrudPage'
 import { depuisSaisie, formatDateTime, formatEcheance, formatQuantite, versSaisie } from '../lib/format'
 
 const FILTRES = [
-  { key: 'actifs', label: 'En cuisine', test: (l) => l.statut === 'actif' },
-  { key: 'expire', label: 'Expirés', test: (l) => l.etat === 'expire' },
-  { key: 'bientot', label: 'À utiliser vite', test: (l) => l.etat === 'bientot' },
-  { key: 'frais', label: 'Frais', test: (l) => l.etat === 'frais' },
-  { key: 'consomme', label: 'Consommés', test: (l) => l.statut === 'consomme' },
-  { key: 'jete', label: 'Jetés', test: (l) => l.statut === 'jete' },
+  { key: 'actifs', label: 'En cuisine' },
+  { key: 'expire', label: 'Expirés' },
+  { key: 'bientot', label: 'À utiliser vite' },
+  { key: 'frais', label: 'Frais' },
+  { key: 'consomme', label: 'Consommés' },
+  { key: 'jete', label: 'Jetés' },
 ]
 
 function BoutonConsomme({ lot, onDone }) {
@@ -48,6 +48,8 @@ export default function LotsPage() {
       intro="Chaque préparation enregistrée. La date limite est calculée automatiquement à partir de la durée de conservation du produit."
       endpoint="/lots"
       can={{ create: true, edit: isManager, delete: isManager }}
+      paginated
+      searchLabel="Rechercher un produit"
       filters={FILTRES}
       initialFilter={FILTRES.some((f) => f.key === params.get('etat')) ? params.get('etat') : 'actifs'}
       autoOpen={params.has('nouveau')}

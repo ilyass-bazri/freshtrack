@@ -5,6 +5,7 @@ import Icon from './Icon'
 
 const NAV = [
   { to: '/', label: 'Tableau de bord', icon: 'tableau', end: true },
+  { to: '/controle', label: 'Contrôle du matin', icon: 'controle' },
   { to: '/lots', label: 'Lots', icon: 'lots' },
   { to: '/pertes', label: 'Pertes', icon: 'pertes' },
   { to: '/produits', label: 'Produits', icon: 'produits' },

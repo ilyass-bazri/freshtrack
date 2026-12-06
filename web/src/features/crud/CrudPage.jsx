@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import SidePanel from '../../components/SidePanel'
@@ -29,11 +29,18 @@ function valeursInitiales(fields, row, initialValues) {
 /**
  * Generic list + add/edit panel + delete confirmation for one API resource (TP12 "CrudResource", generalised).
  * Pages describe their columns, fields, labels and permissions; this component does the HTTP work.
+ * With `paginated`, filtering, search and paging happen on the server (?filtre=&q=&page=).
  */
 export default function CrudPage({
   title, intro, endpoint, columns, fields, labels, can, rowActions, filters, initialFilter, autoOpen, initialValues = {},
+  paginated, searchLabel,
 }) {
-  const { data, loading, error, reload } = useList(endpoint)
+  const [filtre, setFiltre] = useState(initialFilter ?? filters?.[0]?.key)
+  const [saisie, setSaisie] = useState('')
+  const [recherche, setRecherche] = useState('')
+  const [page, setPage] = useState(1)
+  const query = new URLSearchParams({ ...(filtre && { filtre }), ...(recherche && { q: recherche }), page })
+  const { data, meta, compteurs, loading, error, reload } = useList(paginated ? `${endpoint}?${query}` : endpoint)
   const toast = useToast()
   // A link like /lots?nouveau=1 (autoOpen) opens the add panel on arrival.
   const [panel, setPanel] = useState(autoOpen ? {} : null) // null | { row?: object }
@@ -43,7 +50,12 @@ export default function CrudPage({
   const [saving, setSaving] = useState(false)
   const [toDelete, setToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
-  const [filtre, setFiltre] = useState(initialFilter ?? filters?.[0]?.key)
+
+  // Search runs 300 ms after the last keystroke and goes back to page 1.
+  useEffect(() => {
+    const t = setTimeout(() => { setRecherche(saisie.trim()); setPage(1) }, 300)
+    return () => clearTimeout(t)
+  }, [saisie])
 
   const editing = !!panel?.row
   const visibleFields = fields.filter((f) => !(editing && f.createOnly))
@@ -79,7 +91,8 @@ export default function CrudPage({
     try {
       await api(`${endpoint}/${toDelete.id}`, { method: 'DELETE' })
       toast(labels.supprime)
-      reload()
+      if (paginated && data.length === 1 && page > 1) setPage((p) => p - 1) // the page just emptied
+      else reload()
     } catch (err) {
       toast(err.message, 'erreur')
     } finally {
@@ -88,8 +101,6 @@ export default function CrudPage({
     }
   }
 
-  const filtreActif = filters?.find((f) => f.key === filtre)
-  const lignes = filtreActif ? data.filter(filtreActif.test) : data
   const avecActions = can.edit || can.delete || rowActions
 
   return (
@@ -98,20 +109,29 @@ export default function CrudPage({
         {intro}
       </PageHeader>
 
-      {filters && !loading && !error && (
+      {paginated && (
+        <div className="mb-4 max-w-sm">
+          <label htmlFor="recherche" className="sr-only">{searchLabel}</label>
+          <input id="recherche" type="search" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder={searchLabel}
+            className="min-h-11 w-full rounded-md border border-trait bg-plan px-3 placeholder:text-acier focus:border-froid focus:outline-none focus:ring-2 focus:ring-froid/30" />
+        </div>
+      )}
+
+      {filters && compteurs && !error && (
         <div role="group" aria-label="Filtrer" className="mb-4 flex flex-wrap gap-2">
           {filters.map((f) => (
-            <button key={f.key} type="button" aria-pressed={filtre === f.key} onClick={() => setFiltre(f.key)}
+            <button key={f.key} type="button" aria-pressed={filtre === f.key} onClick={() => { setFiltre(f.key); setPage(1) }}
               className={`min-h-11 rounded-full border px-4 font-medium transition-colors duration-150 ${
                 filtre === f.key ? 'border-froid bg-froid text-white' : 'border-trait bg-plan hover:border-acier'}`}>
-              {f.label} <span className="ml-1 opacity-75">{data.filter(f.test).length}</span>
+              {f.label} <span className="ml-1 opacity-75">{compteurs[f.key]}</span>
             </button>
           ))}
         </div>
       )}
 
-      {loading ? <LoadingRows /> : error ? <ErrorState message={error} onRetry={reload} /> : lignes.length === 0 ? (
-        <EmptyState title={labels.vide}>{can.create && labels.videAide}</EmptyState>
+      {loading ? <LoadingRows /> : error ? <ErrorState message={error} onRetry={reload} /> : data.length === 0 ? (
+        recherche ? <EmptyState title={`Aucun résultat pour « ${recherche} ».`}>Vérifiez l’orthographe ou effacez la recherche.</EmptyState>
+          : <EmptyState title={labels.vide}>{can.create && labels.videAide}</EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-[10px] border border-trait bg-plan">
           <table className="w-full min-w-[640px] text-left">
@@ -122,7 +142,7 @@ export default function CrudPage({
               </tr>
             </thead>
             <tbody>
-              {lignes.map((row) => (
+              {data.map((row) => (
                 <tr key={row.id} className="border-b border-trait/70 last:border-0 hover:bg-inox/50">
                   {columns.map((c) => <td key={c.key} className={`px-4 py-2 ${c.wrap ? '' : 'whitespace-nowrap'} ${c.className ?? ''}`}>{c.render ? c.render(row) : row[c.key]}</td>)}
                   {avecActions && (
@@ -139,6 +159,16 @@ export default function CrudPage({
             </tbody>
           </table>
         </div>
+      )}
+
+      {paginated && meta && meta.last_page > 1 && !error && (
+        <nav aria-label="Pages" className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-acier tabular-nums" aria-live="polite">Page {meta.current_page} sur {meta.last_page} ({meta.total} résultats)</p>
+          <div className="flex gap-2">
+            <Button variant="secondaire" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Précédent</Button>
+            <Button variant="secondaire" disabled={page >= meta.last_page} onClick={() => setPage((p) => p + 1)}>Suivant</Button>
+          </div>
+        </nav>
       )}
 
       <SidePanel open={!!panel} title={editing ? labels.modifier : labels.nouveau} onClose={() => setPanel(null)}>
