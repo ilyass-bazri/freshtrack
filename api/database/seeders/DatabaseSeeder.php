@@ -96,7 +96,7 @@ class DatabaseSeeder extends Seeder
         for ($jour = 28; $jour >= 4; $jour -= 2) {
             $prepare = now()->subDays($jour)->setTime(9 + $i % 3, 0);
             $quantite = 3 + $i % 3 + ($i % 4 === 1 ? 2 : 0);
-            $issue = ($i + $jour / 2) % ($i % 4 === 1 ? 3 : 6); // 0: thrown, 1: partly lost, else used up
+            $issue = ($i + $jour / 2) % ($i % 4 === 1 ? 3 : 8); // 0: thrown, 1: partly lost, else used up
             $auteur = $jour % 4 ? $employe : $manager;
 
             $lot = Lot::create([
@@ -110,7 +110,7 @@ class DatabaseSeeder extends Seeder
             }
             $perte = Perte::create([ // a full loss switches the active batch to "jete"
                 'lot_id' => $lot->id, 'user_id' => $auteur->id,
-                'quantite' => $issue === 0 ? $quantite : 1,
+                'quantite' => $issue === 0 ? $quantite : ($i % 4 === 1 ? 1 : 0.5),
                 'motif' => $issue === 0 ? 'expire' : $motifs[($i + $jour) % 3],
                 'note' => $issue === 0 ? 'Date dépassée' : null,
             ]);
