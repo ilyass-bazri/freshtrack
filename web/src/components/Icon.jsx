@@ -12,6 +12,8 @@ const PATHS = {
   menu: 'M4 6h16M4 12h16M4 18h16',
   sortie: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9',
   valider: 'M20 6 9 17l-5-5',
+  stats: 'M3 3v18h18M7 16v-4m5 4V8m5 8v-7',
+  imprimer: 'M6 9V3h12v6M6 18H4v-6h16v6h-2M8 14h8v7H8z',
   alerte: 'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
 }
 

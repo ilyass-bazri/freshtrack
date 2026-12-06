@@ -8,6 +8,7 @@ import LotsPage from './pages/LotsPage'
 import NotFoundPage from './pages/NotFoundPage'
 import PertesPage from './pages/PertesPage'
 import ProduitsPage from './pages/ProduitsPage'
+import StatistiquesPage from './pages/StatistiquesPage'
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
         <Route path="pertes" element={<PertesPage />} />
         <Route path="produits" element={<ProduitsPage />} />
         <Route path="categories" element={<CategoriesPage />} />
+        <Route path="statistiques" element={<StatistiquesPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

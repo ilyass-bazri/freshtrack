@@ -9,6 +9,7 @@ const NAV = [
   { to: '/pertes', label: 'Pertes', icon: 'pertes' },
   { to: '/produits', label: 'Produits', icon: 'produits' },
   { to: '/categories', label: 'Catégories', icon: 'categories' },
+  { to: '/statistiques', label: 'Statistiques', icon: 'stats', manager: true },
 ]
 
 function Brand() {
@@ -26,7 +27,7 @@ export default function AppLayout() {
 
   const nav = (
     <nav aria-label="Navigation principale" className="flex flex-col gap-1">
-      {NAV.map(({ to, label, icon, end }) => (
+      {NAV.filter((n) => !n.manager || isManager).map(({ to, label, icon, end }) => (
         <NavLink key={to} to={to} end={end} onClick={() => setMenuOuvert(false)}
           className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-md px-3 font-medium transition-colors duration-150 ${
             isActive ? 'bg-froid text-white' : 'text-encre hover:bg-inox'}`}>
