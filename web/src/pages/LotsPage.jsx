@@ -80,7 +80,15 @@ export default function LotsPage() {
             </>
           ),
         },
-        { key: 'prepare_le', label: 'Préparé le', render: (l) => formatDateTime(l.prepare_le) },
+        {
+          key: 'prepare_le', label: 'Préparé le',
+          render: (l) => (
+            <>
+              {formatDateTime(l.prepare_le)}
+              {l.prepare_par && <span className="block text-[13px] text-acier">par {l.prepare_par}</span>}
+            </>
+          ),
+        },
         {
           key: 'expire_le', label: 'Limite',
           render: (l) => (
@@ -91,7 +99,6 @@ export default function LotsPage() {
           ),
         },
         { key: 'etat', label: 'État', render: (l) => <EtatBadge etat={l.etat} statut={l.statut} /> },
-        { key: 'prepare_par', label: 'Préparé par', className: 'text-acier' },
       ]}
       fields={[
         {
