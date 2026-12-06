@@ -62,7 +62,7 @@ function PertesParJour({ jours }) {
                   </button>
                   <span className="mt-1 block h-5" aria-hidden="true">
                     {i % etiquetteTous === 0 && (
-                      <span className="absolute left-0 text-[11px] whitespace-nowrap text-acier">{jourCourt.format(versDate(j.date))}</span>
+                      <span className={`absolute ${i > jours.length * 0.8 ? 'right-0' : 'left-0'} text-[11px] whitespace-nowrap text-acier`}>{jourCourt.format(versDate(j.date))}</span>
                     )}
                   </span>
                 </li>

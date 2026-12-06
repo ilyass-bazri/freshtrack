@@ -137,6 +137,33 @@
       }
     },
     {
+      "name": "Statistiques (gérant)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/statistiques?jours=30",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "statistiques"
+          ],
+          "query": [
+            {
+              "key": "jours",
+              "value": "30"
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "Catégories",
       "item": [
         {
@@ -370,6 +397,28 @@
               ],
               "path": [
                 "lots"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail (étiquette)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lots/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lots",
+                "1"
               ]
             }
           }
