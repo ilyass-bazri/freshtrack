@@ -1,23 +1,121 @@
 # FreshTrack
 
-Shelf-life tracking for restaurant ingredients: Laravel REST API + React SPA.
+Shelf-life tracking for restaurant ingredients. Kitchen staff log each prepared batch, the API computes when it expires, and the manager sees at a glance what must be used or thrown away, and what gets wasted.
 
-> Work in progress. This README is completed at the end of the project.
+Laravel 12 REST API + React 19 single-page app, built as the end-of-module project for the "Framework de développement web" course (ISMAGI). The interface is in French.
 
-## Structure
-- `api/`: Laravel 12 REST API
-- `web/`: React (Vite) single-page app
+![Dashboard](docs/screenshots/tableau-de-bord.png)
 
-## Run locally (development)
+## Features
+- **Login with Sanctum tokens** and two roles: `manager` (gérant) and `employee` (employé).
+- **Catalogue:** categories and products, each product with a unit and a shelf life in hours (manager only).
+- **Batches (lots):** any user logs a prepared batch; the server computes `expire_le = prepare_le + shelf life`. Each active batch is shown as *frais*, *bientôt* (expires within 6 h) or *expiré*. One click marks a batch as consumed.
+- **Losses (pertes):** any user declares a loss on an active batch, with a reason. A loss can't exceed what is left in the batch; when nothing is left, the batch is marked *jeté* automatically.
+- **Dashboard:** batch counts by state, the batches expired or expiring in the next 24 h (most urgent first), and losses per product over the last 30 days.
+- **Safe deletes:** deleting a category or product still in use returns `409 Conflict` with a readable message instead of a database error.
+- Every screen has loading, empty and error states; forms show validation messages in French next to each field. Responsive from 375 px.
+
+## Stack
+| Layer | Tools |
+|---|---|
+| API | PHP 8.2, Laravel 12, Sanctum, Eloquent, Form Requests, API Resources, Policies |
+| Database | MySQL / MariaDB (XAMPP); SQLite in memory for tests |
+| Frontend | React 19 (JSX), Vite 8, react-router 7, Tailwind CSS 4 |
+| Tests | PHPUnit feature tests (21), a self-check for the date/quantity formatters, oxlint |
+
+## Architecture
+```mermaid
+flowchart LR
+    B[Browser] -->|localhost:5173| W[React SPA<br/>api/client.js adds the Bearer token]
+    W -->|/api/* via Vite proxy| A[Laravel API<br/>auth:sanctum → controllers → Form Requests / Policies]
+    A --> M[Eloquent models<br/>business rules]
+    M --> D[(MySQL)]
+```
+
+- Controllers stay thin: validation lives in Form Requests, authorization in Policies, JSON shape in API Resources.
+- Business rules live in the models: `Lot` computes its expiry on `saving` and exposes the `etat` accessor; `Perte` events keep the batch status in sync.
+- Lists eager-load their relations (`with`, `withCount`, `withSum`) to avoid N+1 queries.
+
+## Data model
+![Data model](docs/diagrams/erd.png)
+
+## API
+All routes are under `/api` and return JSON. Send `Accept: application/json` and, except for login, `Authorization: Bearer <token>`.
+
+| Method | Route | Who |
+|---|---|---|
+| POST | `/login` (rate limited: 6/min) | public |
+| GET | `/me` · POST `/logout` | logged in |
+| GET | `/dashboard` | logged in |
+| GET | `/categories`, `/produits`, `/lots`, `/pertes` | logged in |
+| POST | `/lots`, `/pertes` · PATCH `/lots/{id}/statut` | manager + employee |
+| POST / PUT / DELETE | `/categories`, `/produits` | manager |
+| PUT / DELETE | `/lots/{id}`, `/pertes/{id}` | manager |
+
+Errors: `401` not logged in, `403` wrong role, `404`, `409` delete of a used item, `422` validation (French messages), `429` too many login attempts.
+
+A Postman collection is in [`docs/FreshTrack.postman_collection.json`](docs/FreshTrack.postman_collection.json): run **Login** first, it stores the token for the other requests.
+
+## Run locally (Windows + XAMPP)
+Requirements: PHP 8.2+, Composer, Node 20.19+, XAMPP (MySQL).
+
+1. Start MySQL in the XAMPP control panel and create an empty database named `freshtrack` (phpMyAdmin).
+2. API:
+   ```powershell
+   cd api
+   composer install
+   copy .env.example .env
+   php artisan key:generate
+   php artisan migrate --seed
+   php artisan serve
+   ```
+3. Frontend, in a second terminal:
+   ```powershell
+   cd web
+   npm install
+   npm run dev
+   ```
+4. Open http://localhost:5173. Vite forwards `/api` to Laravel on port 8000.
+
+Demo accounts created by the seeder (password `password`, demo only):
+
+| Role | Email |
+|---|---|
+| Manager | `manager@freshtrack.test` |
+| Employee | `employe@freshtrack.test` |
+
+`php artisan migrate:fresh --seed` resets the demo data. Expiry dates are relative to the moment you seed, so re-seed before a demo.
+
+> The npm scripts call `node node_modules/vite/bin/vite.js` directly because npm's Windows launchers break when the folder path contains `&`.
+
+## Tests
 ```powershell
 cd api
-php artisan serve
+php artisan test
 ```
+21 feature tests: login/logout, 401/403 by role, CRUD with validation, expiry computation, loss limits, the 409 on a used parent, and the dashboard figures.
+
 ```powershell
 cd web
-npm install
-npm run dev
+npm run check
+npm run lint
 ```
-Open http://localhost:5173. Vite forwards `/api` to Laravel on port 8000.
 
-Note: the npm scripts call `node node_modules/vite/bin/vite.js` directly because npm's Windows launchers break when the folder path contains `&`.
+## Screenshots
+| Batches | New batch |
+|---|---|
+| ![Batches](docs/screenshots/lots.png) | ![New batch](docs/screenshots/lots-nouveau.png) |
+| **Losses** | **Products** |
+| ![Losses](docs/screenshots/pertes.png) | ![Products](docs/screenshots/produits.png) |
+| **Login** | **Mobile (employee)** |
+| ![Login](docs/screenshots/connexion.png) | <img src="docs/screenshots/mobile-tableau-de-bord.png" alt="Mobile dashboard" width="260"> |
+
+The functional specification (cahier des charges, in French) is in [`docs/cahier-des-charges.pdf`](docs/cahier-des-charges.pdf).
+
+## Limitations
+- Runs locally only: no deployment, no Docker.
+- The token is kept in `localStorage`; a real deployment should switch to Sanctum's cookie-based SPA authentication.
+- No user-management screen: accounts come from the seeder.
+- No frontend component or end-to-end tests yet; the API is covered by feature tests.
+- No OpenAPI/Swagger spec; the API is documented by the table above and the Postman collection.
+- Label printing is not implemented.

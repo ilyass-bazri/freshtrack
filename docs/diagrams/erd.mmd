@@ -1,0 +1,41 @@
+erDiagram
+    USERS ||--o{ LOTS : "prépare"
+    USERS ||--o{ PERTES : "déclare"
+    CATEGORIES ||--o{ PRODUITS : "regroupe"
+    PRODUITS ||--o{ LOTS : "est préparé en"
+    LOTS ||--o{ PERTES : "subit"
+    USERS {
+        bigint id PK
+        string name
+        string email UK
+        string password
+        enum role "manager | employee"
+    }
+    CATEGORIES {
+        bigint id PK
+        string nom UK
+    }
+    PRODUITS {
+        bigint id PK
+        bigint categorie_id FK
+        string nom UK
+        enum unite "kg | litre | piece | bac"
+        int duree_conservation_heures
+    }
+    LOTS {
+        bigint id PK
+        bigint produit_id FK
+        bigint user_id FK "nullable"
+        decimal quantite
+        datetime prepare_le
+        datetime expire_le "calculé"
+        enum statut "actif | consomme | jete"
+    }
+    PERTES {
+        bigint id PK
+        bigint lot_id FK
+        bigint user_id FK "nullable"
+        decimal quantite
+        enum motif "expire | contamine | erreur | autre"
+        string note "nullable"
+    }

@@ -1,0 +1,12 @@
+flowchart TB
+    U["Navigateur<br/>(gérant ou employé)"] -->|"http://localhost:5173"| R
+    subgraph WEB["web/ : React + Vite"]
+        R["Pages React<br/>react-router, Tailwind"] --> C["api/client.js<br/>fetch + jeton Bearer"]
+    end
+    C -->|"/api/* (proxy Vite)"| L
+    subgraph API["api/ : Laravel 12"]
+        L["routes/api.php<br/>auth:sanctum"] --> CT["Contrôleurs Api/<br/>Form Requests, Policies"]
+        CT --> M["Modèles Eloquent<br/>règles métier"]
+        CT --> RS["API Resources<br/>JSON"]
+    end
+    M --> DB[("MySQL / MariaDB<br/>XAMPP")]
