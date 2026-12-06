@@ -6,17 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\PerteRequest;
 use App\Http\Resources\PerteResource;
 use App\Models\Perte;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class PerteController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
         Gate::authorize('viewAny', Perte::class);
+        $q = $request->validate(['q' => 'sometimes|nullable|string|max:100'])['q'] ?? null;
 
-        return PerteResource::collection(Perte::with(['lot.produit', 'user'])->latest()->get());
+        $pertes = Perte::with(['lot.produit', 'user'])
+            ->when($q, fn ($query) => $query->whereHas('lot', fn ($lot) => $lot->recherche($q)))
+            ->latest()->orderByDesc('id')->paginate(20)->withQueryString();
+
+        return PerteResource::collection($pertes);
     }
 
     public function store(PerteRequest $request): PerteResource

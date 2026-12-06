@@ -19,6 +19,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('categories', CategorieController::class)->parameters(['categories' => 'categorie'])->except('show');
     Route::apiResource('produits', ProduitController::class)->except('show');
+    Route::post('/lots/jeter-expires', [LotController::class, 'jeterExpires']);
     Route::apiResource('lots', LotController::class);
     Route::patch('/lots/{lot}/statut', [LotController::class, 'changerStatut']);
     Route::apiResource('pertes', PerteController::class)->except('show');
