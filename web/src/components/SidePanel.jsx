@@ -7,7 +7,10 @@ export default function SidePanel({ open, title, onClose, children }) {
 
   useEffect(() => {
     const dialog = ref.current
-    if (open && !dialog.open) dialog.showModal()
+    if (open && !dialog.open) {
+      dialog.showModal()
+      dialog.querySelector('form input, form select, form textarea')?.focus() // start typing in the first field, not on ✕
+    }
     if (!open && dialog.open) dialog.close()
   }, [open])
 
