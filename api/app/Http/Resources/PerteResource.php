@@ -13,6 +13,7 @@ class PerteResource extends JsonResource
             'id' => $this->id,
             'lot_id' => $this->lot_id,
             'produit' => $this->whenLoaded('lot', fn () => $this->lot->produit->nom),
+            'unite' => $this->whenLoaded('lot', fn () => $this->lot->produit->unite),
             'declare_par' => $this->whenLoaded('user', fn () => $this->user?->name),
             'quantite' => (float) $this->quantite,
             'motif' => $this->motif,
