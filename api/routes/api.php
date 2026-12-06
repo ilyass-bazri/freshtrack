@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategorieController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LotController;
 use App\Http\Controllers\Api\PerteController;
 use App\Http\Controllers\Api\ProduitController;
@@ -12,6 +13,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/dashboard', DashboardController::class);
 
     Route::apiResource('categories', CategorieController::class)->parameters(['categories' => 'categorie'])->except('show');
     Route::apiResource('produits', ProduitController::class)->except('show');
