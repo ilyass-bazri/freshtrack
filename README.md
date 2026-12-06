@@ -26,7 +26,7 @@ Laravel 12 REST API + React 19 single-page app, built as the end-of-module proje
 | API | PHP 8.2, Laravel 12, Sanctum, Eloquent, Form Requests, API Resources, Policies |
 | Database | MySQL / MariaDB (XAMPP); SQLite in memory for tests |
 | Frontend | React 19 (JSX), Vite 8, react-router 7, Tailwind CSS 4 |
-| Tests | PHPUnit feature tests (31), a self-check for the date/quantity formatters, oxlint |
+| Tests | PHPUnit feature tests (31), Vitest + Testing Library component tests (5), a self-check for the date/quantity formatters, oxlint |
 
 ## Architecture
 ```mermaid
@@ -103,6 +103,7 @@ php artisan test
 
 ```powershell
 cd web
+npm test
 npm run check
 npm run lint
 ```
@@ -132,7 +133,7 @@ The functional specification (cahier des charges, in French) is in [`docs/cahier
 - Runs locally only: no deployment, no Docker.
 - The token is kept in `localStorage`; a real deployment should switch to Sanctum's cookie-based SPA authentication.
 - No user-management screen: accounts come from the seeder.
-- No frontend component or end-to-end tests yet; the API is covered by feature tests.
+- Frontend tests cover the key flows only (toast undo, morning check, server-side list paging and search); no end-to-end browser tests yet.
 - No OpenAPI/Swagger spec; the API is documented by the table above and the Postman collection.
 - Labels print through the browser dialog (sized for a 100 × 62 mm label roll); there is no direct thermal-printer driver.
 - "Still good" ticks on the morning check live in the page only; no history of checks is stored.
