@@ -391,12 +391,26 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/lots",
+              "raw": "{{baseUrl}}/lots?filtre=actifs&q=poulet&page=1",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "lots"
+              ],
+              "query": [
+                {
+                  "key": "filtre",
+                  "value": "actifs"
+                },
+                {
+                  "key": "q",
+                  "value": "poulet"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
               ]
             }
           }
@@ -534,6 +548,28 @@
               "raw": "{\n  \"statut\": \"consomme\"\n}"
             }
           }
+        },
+        {
+          "name": "Jeter tous les expirés (contrôle du matin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lots/jeter-expires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lots",
+                "jeter-expires"
+              ]
+            }
+          }
         }
       ]
     },
@@ -551,12 +587,18 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/pertes",
+              "raw": "{{baseUrl}}/pertes?page=1",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "pertes"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
               ]
             }
           }
