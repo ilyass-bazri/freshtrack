@@ -8,15 +8,15 @@ Laravel 12 REST API + React 19 single-page app, built as the end-of-module proje
 
 ## Features
 - **Login with Sanctum tokens** and two roles: `manager` (gérant) and `employee` (employé).
-- **Catalogue:** categories and products, each product with a unit and a shelf life in hours (manager only).
-- **Batches (lots):** any user logs a prepared batch; the server computes `expire_le = prepare_le + shelf life`. Each active batch is shown as *frais*, *bientôt* (expires within 6 h) or *expiré*. One click marks a batch as consumed.
+- **Catalogue:** categories and products, each product with a unit and a shelf life in hours (manager only). The product list shows how many batches of each are in the kitchen right now.
+- **Batches (lots):** any user logs a prepared batch; the server computes `expire_le = prepare_le + shelf life`. Each active batch is shown as *frais*, *bientôt* (expires within 6 h) or *expiré*. One click marks a batch as consumed, with an "Annuler" (undo) button in the confirmation. "Refaire" opens a new batch prefilled from an old one, and after saving, the confirmation offers to print its label. Press **N** anywhere to log a new batch.
 - **Morning check (contrôle du matin):** every batch still in the kitchen on one screen, grouped expired / expiring soon / fresh. Each one is ticked as still good, marked as used, or thrown away in one click (the loss is declared for what is left). All expired batches can be thrown away at once, in a single database transaction.
 - **Long lists stay fast:** batches and losses are paginated on the server (20 per page), with a product-name search and per-view counts computed in SQL.
-- **Losses (pertes):** any user declares a loss on an active batch, with a reason. A loss can't exceed what is left in the batch; when nothing is left, the batch is marked *jeté* automatically.
-- **Dashboard:** batch counts by state, the batches expired or expiring in the next 24 h (most urgent first), and losses per product over the last 30 days.
-- **Statistics (manager only):** share of finished batches that ended in the bin, losses per day and by reason, and a per-product waste rate (lost ÷ prepared) over 7, 30 or 90 days.
+- **Losses (pertes):** any user declares a loss on an active batch, picking the reason with one tap. A loss can't exceed what is left in the batch; when nothing is left, the batch is marked *jeté* automatically.
+- **Dashboard:** refreshes every minute (it stays open on the kitchen PC), warns when expired batches are still in the kitchen, and shows batch counts by state, the batches expired or expiring in the next 24 h (most urgent first), and losses per product over the last 30 days.
+- **Statistics (manager only):** share of finished batches that ended in the bin, losses per day and by reason, and a per-product waste rate (lost ÷ prepared) over 7, 30 or 90 days, compared with the period just before. The per-product table exports to CSV for Excel.
 - **Prep suggestion:** for each product, the average quantity actually used per day (prepared − lost, on consumed batches). Products losing 20 % or more get the advice to prepare smaller batches more often.
-- **Printable prep label:** one 100 × 62 mm label per batch (product, use-by date, prepared at, quantity, author) from the browser print dialog, replacing hand-written stickers.
+- **Printable prep label:** one 100 × 62 mm label per batch (product, use-by date, prepared at, quantity, author) from the browser print dialog, replacing hand-written stickers. Several copies at once when a batch is split into several containers.
 - **Safe deletes:** deleting a category or product still in use returns `409 Conflict` with a readable message instead of a database error.
 - Every screen has loading, empty and error states; forms show validation messages in French next to each field. Responsive from 375 px.
 
@@ -26,7 +26,7 @@ Laravel 12 REST API + React 19 single-page app, built as the end-of-module proje
 | API | PHP 8.2, Laravel 12, Sanctum, Eloquent, Form Requests, API Resources, Policies |
 | Database | MySQL / MariaDB (XAMPP); SQLite in memory for tests |
 | Frontend | React 19 (JSX), Vite 8, react-router 7, Tailwind CSS 4 |
-| Tests | PHPUnit feature tests (30), a self-check for the date/quantity formatters, oxlint |
+| Tests | PHPUnit feature tests (31), a self-check for the date/quantity formatters, oxlint |
 
 ## Architecture
 ```mermaid
@@ -90,7 +90,7 @@ Demo accounts created by the seeder (password `password`, demo only):
 | Manager | `manager@freshtrack.test` |
 | Employee | `employe@freshtrack.test` |
 
-`php artisan migrate:fresh --seed` resets the demo data, including four weeks of finished batches and losses for the statistics page. Expiry dates are relative to the moment you seed, so re-seed before a demo.
+`php artisan migrate:fresh --seed` resets the demo data, including eight weeks of finished batches and losses for the statistics page. Expiry dates are relative to the moment you seed, so re-seed before a demo.
 
 > The npm scripts call `node node_modules/vite/bin/vite.js` directly because npm's Windows launchers break when the folder path contains `&`.
 
@@ -99,7 +99,7 @@ Demo accounts created by the seeder (password `password`, demo only):
 cd api
 php artisan test
 ```
-30 feature tests: login/logout, 401/403 by role, CRUD with validation, expiry computation, loss limits, the 409 on a used parent, the dashboard figures, the statistics (figures on known data, period filter, manager-only access), server-side pagination, filters and search, and the morning-check bulk discard.
+31 feature tests: login/logout, 401/403 by role, CRUD with validation, expiry computation, loss limits, the 409 on a used parent, the dashboard figures, the statistics (figures on known data, previous-period comparison, period filter, manager-only access), the per-product batch counts, server-side pagination, filters and search, and the morning-check bulk discard.
 
 ```powershell
 cd web

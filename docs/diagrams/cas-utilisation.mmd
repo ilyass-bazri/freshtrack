@@ -5,13 +5,16 @@ flowchart LR
     subgraph SYS["FreshTrack"]
         UC1(["Se connecter / se déconnecter"])
         UC2(["Consulter le tableau de bord"])
-        UC3(["Consulter lots, pertes, produits, catégories"])
+        UC3(["Consulter et rechercher lots, pertes, produits, catégories"])
         UC4(["Enregistrer un lot préparé"])
         UC5(["Marquer un lot comme consommé"])
         UC6(["Déclarer une perte"])
+        UC10(["Faire le contrôle du matin"])
+        UC11(["Imprimer l’étiquette d’un lot"])
         UC7(["Gérer les catégories"])
         UC8(["Gérer les produits et durées de conservation"])
         UC9(["Modifier / supprimer lots et pertes"])
+        UC12(["Consulter les statistiques de gaspillage"])
     end
-    E --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6
-    G --> UC7 & UC8 & UC9
+    E --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC10 & UC11
+    G --> UC7 & UC8 & UC9 & UC12
