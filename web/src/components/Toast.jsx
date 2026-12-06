@@ -6,10 +6,11 @@ const ToastContext = createContext(() => {})
 export function ToastProvider({ children }) {
   const [toast, setToast] = useState(null)
 
-  const show = useCallback((message, tone = 'succes') => {
+  // action: optional { label, onClick } button, e.g. "Annuler" or "Imprimer l’étiquette"; the toast then stays longer.
+  const show = useCallback((message, tone = 'succes', action = null) => {
     const id = Date.now()
-    setToast({ id, message, tone })
-    setTimeout(() => setToast((t) => (t?.id === id ? null : t)), 3500)
+    setToast({ id, message, tone, action })
+    setTimeout(() => setToast((t) => (t?.id === id ? null : t)), action ? 7000 : 3500)
   }, [])
 
   return (
@@ -20,6 +21,12 @@ export function ToastProvider({ children }) {
           <p className={`pointer-events-auto flex items-center gap-2 rounded-md px-4 py-3 font-semibold text-white shadow-lg ${toast.tone === 'erreur' ? 'bg-expire' : 'bg-encre'}`}>
             <Icon name={toast.tone === 'erreur' ? 'alerte' : 'valider'} />
             {toast.message}
+            {toast.action && (
+              <button type="button" onClick={() => { setToast(null); toast.action.onClick() }}
+                className="ml-2 min-h-11 rounded-md px-3 underline underline-offset-2 hover:bg-white/15">
+                {toast.action.label}
+              </button>
+            )}
           </p>
         )}
       </div>

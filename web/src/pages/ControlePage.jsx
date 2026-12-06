@@ -5,6 +5,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import Icon from '../components/Icon'
 import { useToast } from '../components/Toast'
 import { Button, EmptyState, ErrorState, EtatBadge, LoadingRows, PageHeader } from '../components/ui'
+import { useConsommer } from '../hooks/useConsommer'
 import { useList } from '../hooks/useList'
 import { formatDateTime, formatEcheance, formatQuantite } from '../lib/format'
 
@@ -17,18 +18,19 @@ const GROUPES = [
 /** One batch to review: keep it (OK), mark it used, or throw away what is left. */
 function LigneControle({ lot, verifie, onVerifie, onTraite }) {
   const toast = useToast()
+  const consommer = useConsommer()
   const [envoi, setEnvoi] = useState(null) // 'consomme' | 'jete' while a request runs
 
   async function traiter(action) {
     setEnvoi(action)
     try {
       if (action === 'consomme') {
-        await api(`/lots/${lot.id}/statut`, { method: 'PATCH', body: { statut: 'consomme' } })
+        await consommer(lot, onTraite)
       } else {
         await api('/pertes', { method: 'POST', body: { lot_id: lot.id, quantite: lot.quantite_restante, motif: 'expire', note: 'Contrôle du matin' } })
+        toast(`${lot.produit} jeté, perte déclarée`)
+        onTraite()
       }
-      toast(action === 'consomme' ? `${lot.produit} marqué comme consommé` : `${lot.produit} jeté, perte déclarée`)
-      onTraite()
     } catch (e) {
       toast(e.message, 'erreur')
       setEnvoi(null)

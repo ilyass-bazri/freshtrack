@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { api } from '../api/client'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useToast } from '../components/Toast'
 import Icon from '../components/Icon'
-import { Button, EtatBadge } from '../components/ui'
+import { Button, EtatBadge, IconButton } from '../components/ui'
 import { useAuth } from '../features/auth/AuthContext'
 import CrudPage from '../features/crud/CrudPage'
+import { useConsommer } from '../hooks/useConsommer'
 import { depuisSaisie, formatDateTime, formatEcheance, formatQuantite, versSaisie } from '../lib/format'
 
 const FILTRES = [
@@ -19,15 +19,14 @@ const FILTRES = [
 
 function BoutonConsomme({ lot, onDone }) {
   const toast = useToast()
+  const consommer = useConsommer()
   const [envoi, setEnvoi] = useState(false)
   if (lot.statut !== 'actif') return null
 
   async function marquer() {
     setEnvoi(true)
     try {
-      await api(`/lots/${lot.id}/statut`, { method: 'PATCH', body: { statut: 'consomme' } })
-      toast(`${lot.produit} marqué comme consommé`)
-      onDone()
+      await consommer(lot, onDone)
     } catch (err) {
       toast(err.message, 'erreur')
     } finally {
@@ -41,9 +40,12 @@ function BoutonConsomme({ lot, onDone }) {
 export default function LotsPage() {
   const { isManager } = useAuth()
   const [params] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
 
   return (
     <CrudPage
+      key={location.key} // the N shortcut navigates here again: remount so the new-batch panel opens
       title="Lots"
       intro="Chaque préparation enregistrée. La date limite est calculée automatiquement à partir de la durée de conservation du produit."
       endpoint="/lots"
@@ -53,9 +55,12 @@ export default function LotsPage() {
       filters={FILTRES}
       initialFilter={FILTRES.some((f) => f.key === params.get('etat')) ? params.get('etat') : 'actifs'}
       autoOpen={params.has('nouveau')}
-      rowActions={(lot, reload) => (
+      createdAction={(lot) => ({ label: 'Imprimer l’étiquette', onClick: () => navigate(`/lots/${lot.id}/etiquette`) })}
+      rowActions={(lot, reload, nouveau) => (
         <>
           <BoutonConsomme lot={lot} onDone={reload} />
+          <IconButton icon="refaire" label={`Refaire un lot de ${lot.produit}`}
+            onClick={() => nouveau({ produit_id: lot.produit_id, quantite: lot.quantite })} />
           {lot.statut === 'actif' && (
             <Link to={`/lots/${lot.id}/etiquette`} aria-label={`Imprimer l’étiquette ${lot.produit}`} title="Imprimer l’étiquette"
               className="grid size-11 place-items-center rounded-md text-acier hover:bg-inox hover:text-encre">

@@ -12,12 +12,12 @@ const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-dig
 const IMPRESSION = "@page { size: 100mm 62mm; margin: 0; }"
 
 /** Printable prep label: replaces the hand-written sticker on each container. */
-function Etiquette({ lot }) {
+function Etiquette({ lot, copie }) {
   const limite = new Date(lot.expire_le)
   const prepare = new Date(lot.prepare_le)
   return (
-    <article id="etiquette" aria-label={`Étiquette du lot ${lot.produit}`}
-      className="flex aspect-[100/62] w-full max-w-[500px] flex-col justify-between rounded-md border-2 border-encre bg-white p-[5%] text-black shadow-lg print:h-[62mm] print:w-[100mm] print:max-w-none print:rounded-none print:border-0 print:shadow-none">
+    <article id={copie ? undefined : 'etiquette'} aria-label={copie ? undefined : `Étiquette du lot ${lot.produit}`} aria-hidden={copie || undefined}
+      className={`${copie ? 'hidden print:flex print:break-before-page' : 'flex'} aspect-[100/62] w-full max-w-[500px] flex-col justify-between rounded-md border-2 border-encre bg-white p-[5%] text-black shadow-lg print:h-[62mm] print:w-[100mm] print:max-w-none print:rounded-none print:border-0 print:shadow-none`}>
       <div className="flex items-start justify-between gap-3">
         <h1 className="font-display text-[clamp(22px,6vw,34px)] leading-none font-bold">{lot.produit}</h1>
         <span className="shrink-0 text-[13px]">Lot n° {lot.id}</span>
@@ -41,6 +41,7 @@ export default function EtiquettePage() {
   const { id } = useParams()
   const [lot, setLot] = useState(null)
   const [error, setError] = useState(null)
+  const [copies, setCopies] = useState(1) // one label per container when a batch is split
 
   useEffect(() => {
     api(`/lots/${id}`).then((r) => setLot(r.data)).catch((e) => setError(e.message))
@@ -64,7 +65,16 @@ export default function EtiquettePage() {
             </p>
           )}
           <Etiquette lot={lot} />
-          <Button icon="imprimer" className="w-fit print:hidden" onClick={() => window.print()}>Imprimer l’étiquette</Button>
+          {Array.from({ length: copies - 1 }, (_, i) => <Etiquette key={i} lot={lot} copie />)}
+          <div className="flex flex-wrap items-end gap-3 print:hidden">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="copies" className="font-semibold">Nombre d’étiquettes</label>
+              <input id="copies" type="number" min={1} max={10} value={copies}
+                onChange={(e) => setCopies(Math.min(10, Math.max(1, Number(e.target.value) || 1)))}
+                className="min-h-11 w-24 rounded-md border border-trait bg-plan px-3 focus:border-froid focus:outline-none focus:ring-2 focus:ring-froid/30" />
+            </div>
+            <Button icon="imprimer" onClick={() => window.print()}>{copies > 1 ? `Imprimer les ${copies} étiquettes` : 'Imprimer l’étiquette'}</Button>
+          </div>
         </>
       )}
     </main>

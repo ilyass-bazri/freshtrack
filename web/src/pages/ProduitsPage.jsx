@@ -15,7 +15,8 @@ export default function ProduitsPage() {
         { key: 'categorie', label: 'Catégorie' },
         { key: 'unite', label: 'Unité', render: (p) => UNITE_LABELS[p.unite] },
         { key: 'duree_conservation_heures', label: 'Conservation', render: (p) => formatDuree(p.duree_conservation_heures) },
-        { key: 'lots_count', label: 'Lots' },
+        { key: 'lots_actifs', label: 'En cuisine', className: 'tabular-nums' },
+        { key: 'lots_count', label: 'Lots au total', className: 'tabular-nums text-acier' },
       ]}
       fields={[
         { name: 'nom', label: 'Nom du produit', max: 100 },

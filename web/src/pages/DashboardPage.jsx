@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
+import Icon from '../components/Icon'
 import { useToast } from '../components/Toast'
+import { useConsommer } from '../hooks/useConsommer'
 import { Button, EmptyState, ErrorState, LoadingRows, PageHeader } from '../components/ui'
 import { formatDateTime, formatEcheance, formatQuantite } from '../lib/format'
 
@@ -81,15 +83,18 @@ export default function DashboardPage() {
       .catch((e) => setError(e.message))
   }, [])
 
+  // The dashboard stays open on the kitchen PC: refresh every minute so states and countdowns stay true.
   useEffect(() => {
     charger()
+    const t = setInterval(charger, 60_000)
+    return () => clearInterval(t)
   }, [charger])
+
+  const marquerConsomme = useConsommer()
 
   async function consommer(lot) {
     try {
-      await api(`/lots/${lot.id}/statut`, { method: 'PATCH', body: { statut: 'consomme' } })
-      toast(`${lot.produit} marqué comme consommé`)
-      charger()
+      await marquerConsomme(lot, charger)
     } catch (e) {
       toast(e.message, 'erreur')
     }
@@ -99,13 +104,22 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Tableau de bord" action={<Link to="/lots?nouveau=1"
+      <PageHeader title="Tableau de bord" action={<Link to="/lots?nouveau=1" aria-keyshortcuts="n" title="Raccourci clavier : N"
         className="inline-flex min-h-11 items-center rounded-md bg-froid px-4 font-semibold text-white hover:bg-froid-fonce">Nouveau lot</Link>}>
         <span className="block first-letter:uppercase">{aujourdhui}</span>
       </PageHeader>
 
       {error ? <ErrorState message={error} onRetry={charger} /> : !data ? <LoadingRows rows={4} /> : (
         <>
+          {data.compteurs.expire > 0 && (
+            <p role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-[10px] border border-expire/30 bg-expire-fond px-4 py-3 font-medium text-expire">
+              <Icon name="alerte" />
+              <span className="flex-1">{data.compteurs.expire} lot(s) expiré(s) encore en cuisine.</span>
+              <Link to="/controle" className="inline-flex min-h-11 items-center rounded-md bg-expire px-4 font-semibold text-white hover:brightness-95">
+                Faire le contrôle
+              </Link>
+            </p>
+          )}
           <BarreEtats compteurs={data.compteurs} />
 
           <section aria-labelledby="surveiller-titre" className="mb-12">

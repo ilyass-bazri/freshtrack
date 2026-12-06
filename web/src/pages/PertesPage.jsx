@@ -36,7 +36,7 @@ export default function PertesPage() {
           hint: 'Seuls les lots encore en cuisine sont proposés.',
         },
         { name: 'quantite', label: 'Quantité perdue', type: 'number', min: 0.01, step: 0.01 },
-        { name: 'motif', label: 'Motif', type: 'select', options: Object.entries(MOTIF_LABELS).map(([value, label]) => ({ value, label })) },
+        { name: 'motif', label: 'Motif', type: 'choix', options: Object.entries(MOTIF_LABELS).map(([value, label]) => ({ value, label })) },
         { name: 'note', label: 'Note (facultatif)', type: 'textarea', required: false, max: 255 },
       ]}
       labels={{

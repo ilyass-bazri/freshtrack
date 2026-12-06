@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import Icon from '../components/Icon'
-import { EmptyState, ErrorState, LoadingRows, PageHeader } from '../components/ui'
+import { Button, EmptyState, ErrorState, LoadingRows, PageHeader } from '../components/ui'
 import { MOTIF_LABELS, formatQuantite } from '../lib/format'
 
 const PERIODES = [7, 30, 90]
@@ -12,7 +12,8 @@ const jourLong = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numer
 const versDate = (iso) => new Date(`${iso}T12:00:00`) // date-only string, read as local noon
 
 /** The one hero figure: share of finished batches that ended in the bin. */
-function Resume({ indicateurs: i, jours }) {
+function Resume({ indicateurs: i, precedente: p, jours }) {
+  const ecart = Math.round((i.taux_lots_jetes - p.taux_lots_jetes) * 10) / 10
   return (
     <section aria-labelledby="resume-titre" className="mb-10 rounded-[10px] border border-trait bg-plan p-6">
       <h2 id="resume-titre" className="sr-only">Résumé</h2>
@@ -21,6 +22,12 @@ function Resume({ indicateurs: i, jours }) {
       <p className="mt-3 text-acier">
         {i.lots_jetes} lots jetés sur {i.lots_termines} terminés, {i.lots_prepares} lots préparés, {i.pertes_declarees} pertes déclarées.
       </p>
+      {p.lots_termines > 0 && (
+        <p className="mt-1 text-acier">
+          {ecart === 0 ? 'Stable' : `${ecart < 0 ? 'En baisse' : 'En hausse'} de ${pourcent.format(Math.abs(ecart))} point(s)`} par rapport
+          aux {jours} jours précédents ({pourcent.format(p.taux_lots_jetes)} %).
+        </p>
+      )}
     </section>
   )
 }
@@ -98,11 +105,30 @@ function PertesParMotif({ motifs }) {
 }
 
 /** Per-product waste rate (bar + 20 % threshold line) and the average quantity actually used per day. */
-function Produits({ produits }) {
+/** Per-product table as a CSV file for Excel (semicolons and decimal commas, as French Excel expects). */
+function exporterCsv(produits, jours) {
+  const nombre = (n) => String(n).replace('.', ',')
+  const lignes = [
+    ['Produit', 'Unité', 'Préparé', 'Perdu', 'Taux de perte (%)', 'Utilisé par jour', 'Conseil'],
+    ...produits.map((p) => [p.produit, p.unite, nombre(p.prepare), nombre(p.perdu), nombre(p.taux_perte), nombre(p.consomme_par_jour),
+      p.conseil === 'reduire' ? 'Préparer moins, plus souvent' : '']),
+  ]
+  const csv = lignes.map((l) => l.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(';')).join('\r\n')
+  const lien = document.createElement('a')
+  lien.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })) // BOM: Excel reads accents correctly
+  lien.download = `freshtrack-gaspillage-${jours}-jours.csv`
+  lien.click()
+  URL.revokeObjectURL(lien.href)
+}
+
+function Produits({ produits, jours }) {
   const max = Math.max(SEUIL * 2, ...produits.map((p) => p.taux_perte))
   return (
     <section aria-labelledby="produits-titre">
-      <h2 id="produits-titre" className="text-[24px] font-bold">Gaspillage et quantité à préparer</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="produits-titre" className="text-[24px] font-bold">Gaspillage et quantité à préparer</h2>
+        <Button variant="secondaire" onClick={() => exporterCsv(produits, jours)}>Exporter en CSV</Button>
+      </div>
       <p className="mb-4 max-w-[70ch] text-acier">
         Part de ce qui a été préparé puis perdu, et quantité réellement utilisée par jour en moyenne. Au-dessus
         de {SEUIL} % (trait vertical), mieux vaut préparer moins à la fois et plus souvent.
@@ -186,10 +212,10 @@ export default function StatistiquesPage() {
         <EmptyState title="Aucun lot préparé sur cette période.">Les statistiques apparaîtront après quelques jours d’utilisation.</EmptyState>
       ) : (
         <>
-          <Resume indicateurs={data.indicateurs} jours={jours} />
+          <Resume indicateurs={data.indicateurs} precedente={data.periode_precedente} jours={jours} />
           <PertesParJour jours={data.pertes_par_jour} />
           <PertesParMotif motifs={data.pertes_par_motif} />
-          <Produits produits={data.produits} />
+          <Produits produits={data.produits} jours={jours} />
         </>
       )}
     </>

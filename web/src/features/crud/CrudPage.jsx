@@ -19,6 +19,24 @@ function SelectField({ field, ...props }) {
   )
 }
 
+/** Radio group drawn as large buttons: one tap instead of opening a dropdown. */
+function ChoixField({ label, name, error, required, value, onChange, options }) {
+  return (
+    <fieldset aria-describedby={error ? `${name}-erreur` : undefined}>
+      <legend className="mb-1.5 font-semibold">{label}</legend>
+      <div className="grid grid-cols-2 gap-2">
+        {options.map((o) => (
+          <label key={o.value} className={`flex min-h-11 cursor-pointer items-center justify-center rounded-md border bg-plan px-3 py-2 text-center font-medium transition-colors duration-150 has-checked:border-froid has-checked:bg-froid has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-froid/40 ${error ? 'border-expire' : 'border-trait hover:border-acier'}`}>
+            <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={onChange} required={required} className="sr-only" />
+            {o.label}
+          </label>
+        ))}
+      </div>
+      {error && <p id={`${name}-erreur`} className="mt-1.5 text-[13px] text-expire">{error}</p>}
+    </fieldset>
+  )
+}
+
 /** Form values for a row being edited, or defaults (query-string prefill, then field default) for a new one. */
 function valeursInitiales(fields, row, initialValues) {
   return Object.fromEntries(fields.map((f) => [f.name,
@@ -33,7 +51,7 @@ function valeursInitiales(fields, row, initialValues) {
  */
 export default function CrudPage({
   title, intro, endpoint, columns, fields, labels, can, rowActions, filters, initialFilter, autoOpen, initialValues = {},
-  paginated, searchLabel,
+  paginated, searchLabel, createdAction,
 }) {
   const [filtre, setFiltre] = useState(initialFilter ?? filters?.[0]?.key)
   const [saisie, setSaisie] = useState('')
@@ -60,10 +78,11 @@ export default function CrudPage({
   const editing = !!panel?.row
   const visibleFields = fields.filter((f) => !(editing && f.createOnly))
 
-  function ouvrir(row) {
+  // prefill: values for a new row (e.g. "Refaire" copies a batch); ignored when editing.
+  function ouvrir(row, prefill = {}) {
     setErrors({})
     setFormError(null)
-    setValues(valeursInitiales(fields, row, initialValues))
+    setValues({ ...valeursInitiales(fields, row, initialValues), ...(!row && prefill) })
     setPanel({ row })
   }
 
@@ -74,8 +93,8 @@ export default function CrudPage({
     setFormError(null)
     const body = Object.fromEntries(visibleFields.map((f) => [f.name, f.toApi ? f.toApi(values[f.name]) : values[f.name]]))
     try {
-      await api(editing ? `${endpoint}/${panel.row.id}` : endpoint, { method: editing ? 'PUT' : 'POST', body })
-      toast(editing ? labels.modifie : labels.ajoute)
+      const res = await api(editing ? `${endpoint}/${panel.row.id}` : endpoint, { method: editing ? 'PUT' : 'POST', body })
+      toast(editing ? labels.modifie : labels.ajoute, 'succes', !editing && createdAction ? createdAction(res.data) : null)
       setPanel(null)
       reload()
     } catch (err) {
@@ -148,7 +167,7 @@ export default function CrudPage({
                   {avecActions && (
                     <td className="px-2 py-1">
                       <div className="flex items-center justify-end gap-1">
-                        {rowActions?.(row, reload)}
+                        {rowActions?.(row, reload, (prefill) => ouvrir(null, prefill))}
                         {can.edit && <IconButton icon="modifier" label={`Modifier ${row[columns[0].key]}`} onClick={() => ouvrir(row)} />}
                         {can.delete && <IconButton icon="supprimer" label={`Supprimer ${row[columns[0].key]}`} tone="text-acier hover:text-expire" onClick={() => setToDelete(row)} />}
                       </div>
@@ -180,6 +199,7 @@ export default function CrudPage({
               value: values[f.name] ?? '', onChange: (e) => setValues((v) => ({ ...v, [f.name]: e.target.value })),
             }
             if (f.type === 'select') return <SelectField key={f.name} field={f} {...props} />
+            if (f.type === 'choix') return <ChoixField key={f.name} options={f.options} {...props} />
             if (f.type === 'textarea') return <Field key={f.name} as="textarea" rows={3} {...props} />
             return <Field key={f.name} type={f.type ?? 'text'} step={f.step} min={f.min} max={f.max} {...props} />
           })}

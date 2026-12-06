@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthContext'
 import Icon from './Icon'
 
@@ -25,6 +25,19 @@ function Brand() {
 export default function AppLayout() {
   const { user, isManager, logout } = useAuth()
   const [menuOuvert, setMenuOuvert] = useState(false)
+  const navigate = useNavigate()
+
+  // Keyboard shortcut: N opens "Nouveau lot" from any screen (ignored while typing or with a dialog open).
+  useEffect(() => {
+    function raccourci(e) {
+      if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.target.closest('input, textarea, select, [contenteditable], dialog[open]')) return
+      e.preventDefault()
+      navigate('/lots?nouveau=1')
+    }
+    document.addEventListener('keydown', raccourci)
+    return () => document.removeEventListener('keydown', raccourci)
+  }, [navigate])
 
   const nav = (
     <nav aria-label="Navigation principale" className="flex flex-col gap-1">
