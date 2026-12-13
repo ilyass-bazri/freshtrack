@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategorieController;
 use App\Http\Controllers\Api\DashboardController;
@@ -16,6 +17,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/dashboard', DashboardController::class);
     Route::get('/statistiques', StatistiqueController::class);
+    Route::post('/assistant', AssistantController::class)->middleware('throttle:10,1');
 
     Route::apiResource('categories', CategorieController::class)->parameters(['categories' => 'categorie'])->except('show');
     Route::apiResource('produits', ProduitController::class)->except('show');
