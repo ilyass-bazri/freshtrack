@@ -164,6 +164,35 @@
       }
     },
     {
+      "name": "Assistant (chatbot)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"message\": \"Qu’est-ce qui expire aujourd’hui ?\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/assistant",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "assistant"
+          ]
+        }
+      }
+    },
+    {
       "name": "Catégories",
       "item": [
         {

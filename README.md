@@ -20,6 +20,7 @@ Les dates limites écrites à la main sur les étiquettes provoquent des erreurs
 - **Tableau de bord** rafraîchi chaque minute, alerte sur les lots expirés, pertes par produit sur 30 jours.
 - **Statistiques (gérant)** : taux de gaspillage sur 7 / 30 / 90 jours comparé à la période précédente, pertes par jour et par motif, taux par produit, conseil « préparer moins » (≥ 20 % de pertes), **export CSV**.
 - **Étiquette imprimable 100 × 62 mm** depuis le navigateur, plusieurs exemplaires possibles.
+- **Assistant (chatbot IA)** sur toutes les pages : on pose une question en français (« Qu'est-ce qui expire aujourd'hui ? ») et **Google Gemini** répond à partir des données du tableau de bord. Lecture seule, 10 questions/min, message clair en français si Gemini ne répond pas ou si la limite gratuite est atteinte.
 - États de chargement / vide / erreur partout, messages de validation en français, responsive dès 375 px.
 
 ## Technologies
@@ -28,7 +29,8 @@ Les dates limites écrites à la main sur les étiquettes provoquent des erreurs
 | API | PHP 8.2, Laravel 12, Sanctum, Eloquent, Form Requests, API Resources, Policies |
 | Base de données | MySQL / MariaDB (XAMPP) ; SQLite en mémoire pour les tests |
 | Frontend | React 19 (JSX), Vite 8, React Router 7, Tailwind CSS 4 |
-| Tests | 31 tests PHPUnit (API), 5 tests Vitest + Testing Library (composants), oxlint |
+| Assistant | API Google Gemini (modèle Flash, offre gratuite), appelée par Laravel avec le client `Http` |
+| Tests | 34 tests PHPUnit (API), 6 tests Vitest + Testing Library (composants), oxlint |
 
 ## Architecture
 ```mermaid
@@ -37,6 +39,7 @@ flowchart LR
     W -->|/api/* via le proxy Vite| A[API Laravel<br/>auth:sanctum → contrôleurs → Form Requests / Policies]
     A --> M[Modèles Eloquent<br/>règles métier]
     M --> D[(MySQL)]
+    A -->|POST /api/assistant| G[API Google Gemini]
 ```
 - Contrôleurs légers : validation dans les Form Requests, autorisations dans les Policies, format JSON dans les API Resources.
 - Règles métier dans les modèles : `Lot` calcule sa date limite à l'enregistrement, les événements de `Perte` gardent le statut du lot à jour.
@@ -53,13 +56,14 @@ Toutes les routes sont sous `/api` et renvoient du JSON. Envoyer `Accept: applic
 | POST | `/login` (6 essais/min) | public |
 | GET | `/me` · POST `/logout` | connecté |
 | GET | `/dashboard` | connecté |
+| POST | `/assistant` (10 questions/min) | connecté |
 | GET | `/statistiques?jours=7\|30\|90` | gérant |
 | GET | `/categories`, `/produits`, `/lots/{id}` · `/lots?filtre=…&q=&page=` · `/pertes?q=&page=` | connecté |
 | POST | `/lots`, `/pertes`, `/lots/jeter-expires` · PATCH `/lots/{id}/statut` | gérant + employé |
 | POST / PUT / DELETE | `/categories`, `/produits` | gérant |
 | PUT / DELETE | `/lots/{id}`, `/pertes/{id}` | gérant |
 
-Codes d'erreur : `401` non connecté, `403` mauvais rôle, `404`, `409` suppression d'un élément utilisé, `422` validation, `429` trop d'essais de connexion.
+Codes d'erreur : `401` non connecté, `403` mauvais rôle, `404`, `409` suppression d'un élément utilisé, `422` validation, `429` trop d'essais, `503` assistant indisponible.
 Collection Postman : [`docs/FreshTrack.postman_collection.json`](docs/FreshTrack.postman_collection.json) (lancer **Login** d'abord, il enregistre le token).
 
 ## Lancer en local (Windows + XAMPP)
@@ -75,6 +79,7 @@ Prérequis : PHP 8.2+, Composer, Node 20.19+, XAMPP (MySQL).
    php artisan migrate --seed
    php artisan serve
    ```
+   Pour l'assistant : coller une clé Gemini gratuite (https://aistudio.google.com/apikey) dans `api/.env`, ligne `GEMINI_API_KEY=`. Le modèle se change avec `GEMINI_MODEL`. Sans clé, l'application marche, seul l'assistant affiche un message.
 3. Frontend, dans un second terminal :
    ```powershell
    cd web
@@ -92,7 +97,7 @@ Le seeder crée deux comptes de démonstration (gérant et employé) et huit sem
 cd api
 php artisan test
 ```
-31 tests : connexion, 401/403 selon le rôle, CRUD avec validation, calcul de la date limite, limite des pertes, 409, chiffres du tableau de bord et des statistiques, pagination, filtres, recherche, « jeter les expirés ».
+34 tests : connexion, 401/403 selon le rôle, CRUD avec validation, calcul de la date limite, limite des pertes, 409, chiffres du tableau de bord et des statistiques, pagination, filtres, recherche, « jeter les expirés », assistant (réponse de Gemini simulée, aucune clé nécessaire).
 
 ```powershell
 cd web
@@ -109,16 +114,17 @@ npm run lint
 | ![Contrôle du matin](docs/screenshots/controle.png) | ![Étiquette](docs/screenshots/etiquette.png) |
 | **Lots** | **Nouveau lot** |
 | ![Lots](docs/screenshots/lots.png) | ![Nouveau lot](docs/screenshots/lots-nouveau.png) |
-| **Mobile (employé)** | |
-| <img src="docs/screenshots/mobile-tableau-de-bord.png" alt="Tableau de bord mobile" width="260"> | |
+| **Assistant (chatbot)** | **Mobile (employé)** |
+| ![Assistant](docs/screenshots/assistant.png) | <img src="docs/screenshots/mobile-tableau-de-bord.png" alt="Tableau de bord mobile" width="260"> |
 
-Cahier des charges (24 pages, en français) : [`docs/cahier-des-charges.pdf`](docs/cahier-des-charges.pdf).
+Cahier des charges (en français) : [`docs/cahier-des-charges.pdf`](docs/cahier-des-charges.pdf).
 
 ## Limites
 - Fonctionne en local uniquement : pas de déploiement, pas de Docker, pas de CI.
 - Pas d'utilisateurs réels : données de démonstration.
 - Le token est stocké dans `localStorage` ; un vrai déploiement devrait passer à l'authentification SPA par cookie de Sanctum.
 - Pas d'écran de gestion des utilisateurs : les comptes viennent du seeder.
+- L'assistant a besoin d'Internet et d'une clé Gemini ; l'offre gratuite limite le nombre de questions par jour et Google peut utiliser les questions pour améliorer ses modèles (données de démo uniquement). Pas d'historique de conversation.
 - Pas de spécification OpenAPI ; l'API est documentée par le tableau ci-dessus et la collection Postman.
 
 ## Auteur

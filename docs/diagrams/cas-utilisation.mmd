@@ -11,10 +11,12 @@ flowchart LR
         UC6(["Déclarer une perte"])
         UC10(["Faire le contrôle du matin"])
         UC11(["Imprimer l’étiquette d’un lot"])
+        UC13(["Poser une question à l’assistant"])
         UC7(["Gérer les catégories"])
         UC8(["Gérer les produits et durées de conservation"])
         UC9(["Modifier / supprimer lots et pertes"])
         UC12(["Consulter les statistiques de gaspillage"])
     end
-    E --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC10 & UC11
+    E --> UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC10 & UC11 & UC13
     G --> UC7 & UC8 & UC9 & UC12
+    UC13 -.-> GEM(["Google Gemini<br/>(service externe)"])

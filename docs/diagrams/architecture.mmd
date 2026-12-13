@@ -8,5 +8,7 @@ flowchart TB
         L["routes/api.php<br/>auth:sanctum"] --> CT["Contrôleurs Api/<br/>Form Requests, Policies"]
         CT --> M["Modèles Eloquent<br/>règles métier"]
         CT --> RS["API Resources<br/>JSON"]
+        CT --> AS["AssistantController<br/>client Http, lecture seule"]
     end
     M --> DB[("MySQL / MariaDB<br/>XAMPP")]
+    AS -->|"HTTPS + clé .env"| GEM["API Google Gemini<br/>modèle Flash"]
