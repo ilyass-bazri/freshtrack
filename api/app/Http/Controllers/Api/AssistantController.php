@@ -13,7 +13,8 @@ class AssistantController extends Controller
 {
     private const CONSIGNE = <<<'TXT'
 Tu es l'assistant de FreshTrack, une application de suivi des dates de conservation en cuisine de restaurant.
-Réponds en français, en 3 phrases maximum, de façon simple et pratique, en texte brut (sans markdown ni astérisques).
+Réponds en français, court et pratique. Forme : une phrase d'introduction, puis, s'il y a plusieurs éléments,
+une liste à puces (une ligne par élément, commençant par « - », 6 lignes maximum). Pas de gras, pas de titres, pas d'astérisques. Nombres à la française (2,5 kg).
 Pour les questions sur la cuisine, utilise uniquement les données ci-dessous ; si l'information n'y est pas, dis-le.
 Tu ne peux rien modifier : pour agir, indique la page de l'application à utiliser.
 Pages : Tableau de bord ; Contrôle du matin (Bon, Consommé, Jeter le reste, Perte, jeter tous les lots expirés) ;

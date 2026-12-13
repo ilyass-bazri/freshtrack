@@ -4,6 +4,20 @@ import Icon from './Icon'
 import SidePanel from './SidePanel'
 import { Button } from './ui'
 
+/** Turns the answer into paragraphs and bullet lists: lines starting with "- " or "* " are list items. */
+function Reponse({ texte }) {
+  const blocs = []
+  for (const ligne of texte.replaceAll('**', '').split('\n').map((l) => l.trim()).filter(Boolean)) {
+    const puce = ligne.match(/^[-*•]\s+(.*)/)
+    if (!puce) blocs.push(ligne)
+    else if (Array.isArray(blocs.at(-1))) blocs.at(-1).push(puce[1])
+    else blocs.push([puce[1]])
+  }
+  return blocs.map((b, i) => Array.isArray(b)
+    ? <ul key={i} className="my-1 list-disc space-y-1 pl-5">{b.map((li, j) => <li key={j}>{li}</li>)}</ul>
+    : <p key={i} className="my-1">{b}</p>)
+}
+
 const EXEMPLES = ['Qu’est-ce qui expire aujourd’hui ?', 'Quel produit on jette le plus ?', 'Comment déclarer une perte ?']
 
 /** Chat panel: each question goes to /api/assistant (Gemini, read-only); answers stay until the page is reloaded. */
@@ -31,7 +45,7 @@ export default function Assistant() {
   return (
     <>
       <button onClick={() => setOuvert(true)}
-        className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 font-medium text-encre transition-colors duration-150 hover:bg-inox">
+        className="fixed right-4 bottom-4 z-30 flex min-h-12 items-center gap-2 rounded-full bg-froid px-5 font-semibold text-white shadow-lg transition-colors duration-150 hover:brightness-110 focus-visible:ring-4 focus-visible:ring-froid/40 sm:right-6 sm:bottom-6 print:hidden">
         <Icon name="assistant" /> Assistant
       </button>
 
@@ -54,7 +68,7 @@ export default function Assistant() {
                 m.de === 'moi' ? 'self-end bg-froid text-white'
                   : m.de === 'erreur' ? 'border border-expire/30 bg-expire-fond text-expire' : 'bg-inox'}`}>
                 {m.de === 'erreur' && <Icon name="alerte" className="mr-1.5 inline size-4" />}
-                {m.texte}
+                {m.de === 'assistant' ? <Reponse texte={m.texte} /> : m.texte}
               </li>
             ))}
             {envoi && <li className="text-acier">L’assistant réfléchit…</li>}

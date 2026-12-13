@@ -68,7 +68,6 @@ export default function AppLayout() {
       <aside className="hidden flex-col gap-8 border-r border-trait bg-plan p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <Brand />
         <div className="flex-1">{nav}</div>
-        <Assistant />
         {compte}
       </aside>
 
@@ -82,14 +81,14 @@ export default function AppLayout() {
       {menuOuvert && (
         <div className="fixed inset-x-0 top-[61px] z-20 flex flex-col gap-6 border-b border-trait bg-plan p-4 shadow-lg lg:hidden">
           {nav}
-          <Assistant />
           {compte}
         </div>
       )}
 
-      <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
+      <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-6 pb-24 sm:px-8 sm:pt-10">
         <Outlet />
       </main>
+      <Assistant />
     </div>
   )
 }
