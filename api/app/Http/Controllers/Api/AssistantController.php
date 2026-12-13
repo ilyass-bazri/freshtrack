@@ -13,7 +13,7 @@ class AssistantController extends Controller
 {
     private const CONSIGNE = <<<'TXT'
 Tu es l'assistant de FreshTrack, une application de suivi des dates de conservation en cuisine de restaurant.
-Réponds en français, en 3 phrases maximum, de façon simple et pratique.
+Réponds en français, en 3 phrases maximum, de façon simple et pratique, en texte brut (sans markdown ni astérisques).
 Pour les questions sur la cuisine, utilise uniquement les données ci-dessous ; si l'information n'y est pas, dis-le.
 Tu ne peux rien modifier : pour agir, indique la page de l'application à utiliser.
 Pages : Tableau de bord ; Contrôle du matin (Bon, Consommé, Jeter le reste, Perte, jeter tous les lots expirés) ;
@@ -39,13 +39,16 @@ TXT;
             .($request->user()->isManager() ? 'gérant' : 'employé')."\nDonnées : ".json_encode($donnees, JSON_UNESCAPED_UNICODE);
 
         try {
-            $reponse = Http::timeout(20)->withHeaders(['x-goog-api-key' => $cle])
+            // Stays under PHP's 60 s limit; Flash-Lite usually answers in about a second.
+            $reponse = Http::timeout(30)->withHeaders(['x-goog-api-key' => $cle])
                 ->post('https://generativelanguage.googleapis.com/v1beta/models/'.config('services.gemini.model').':generateContent', [
                     'systemInstruction' => ['parts' => [['text' => self::CONSIGNE."\n\n".$contexte]]],
                     'contents' => [['role' => 'user', 'parts' => [['text' => $request->input('message')]]]],
                 ]);
-        } catch (ConnectionException) {
-            return $this->erreur('Impossible de joindre Gemini. Vérifiez la connexion Internet puis réessayez.');
+        } catch (ConnectionException $e) {
+            return $this->erreur(str_contains($e->getMessage(), 'cURL error 28')
+                ? 'Gemini met trop de temps à répondre. Réessayez dans un instant.'
+                : 'Impossible de joindre Gemini. Vérifiez la connexion Internet puis réessayez.');
         }
 
         if ($reponse->status() === 429) {
