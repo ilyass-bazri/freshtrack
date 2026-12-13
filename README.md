@@ -29,7 +29,7 @@ Les dates limites écrites à la main sur les étiquettes provoquent des erreurs
 | API | PHP 8.2, Laravel 12, Sanctum, Eloquent, Form Requests, API Resources, Policies |
 | Base de données | MySQL / MariaDB (XAMPP) ; SQLite en mémoire pour les tests |
 | Frontend | React 19 (JSX), Vite 8, React Router 7, Tailwind CSS 4 |
-| Assistant | API Google Gemini (modèle Flash, offre gratuite), appelée par Laravel avec le client `Http` |
+| Assistant | API Google Gemini (modèle Flash-Lite, offre gratuite), appelée par Laravel avec le client `Http` |
 | Tests | 34 tests PHPUnit (API), 6 tests Vitest + Testing Library (composants), oxlint |
 
 ## Architecture
