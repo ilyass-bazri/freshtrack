@@ -20,7 +20,7 @@ Les dates limites écrites à la main sur les étiquettes provoquent des erreurs
 - **Tableau de bord** rafraîchi chaque minute, alerte sur les lots expirés, pertes par produit sur 30 jours.
 - **Statistiques (gérant)** : taux de gaspillage sur 7 / 30 / 90 jours comparé à la période précédente, pertes par jour et par motif, taux par produit, conseil « préparer moins » (≥ 20 % de pertes), **export CSV**.
 - **Étiquette imprimable 100 × 62 mm** depuis le navigateur, plusieurs exemplaires possibles.
-- **Assistant (chatbot IA)** sur toutes les pages : on pose une question en français (« Qu'est-ce qui expire aujourd'hui ? ») et **Google Gemini** répond à partir des données du tableau de bord. Lecture seule, 10 questions/min, message clair en français si Gemini ne répond pas ou si la limite gratuite est atteinte.
+- **Assistant (chatbot IA)** : un bouton flottant « Assistant » sur toutes les pages. On pose une question en français (« Qu'est-ce qui expire aujourd'hui ? ») et **Google Gemini** répond à partir des données du tableau de bord, avec une phrase d'introduction puis une liste à puces. Lecture seule, 10 questions/min, message clair en français si Gemini ne répond pas ou si la limite gratuite est atteinte.
 - États de chargement / vide / erreur partout, messages de validation en français, responsive dès 375 px.
 
 ## Technologies
